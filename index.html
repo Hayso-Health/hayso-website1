@@ -58,6 +58,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke
 /* ---------- splash ---------- */
 #splash{position:fixed;inset:0;z-index:100;overflow:hidden;transition:opacity .45s ease}
 #splash.out{opacity:0;pointer-events:none}
+#splash{display:none!important} /* intro switched off (Sam meeting, 30 Nov) */
 .bg{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#F7F5F2 0%,#EEE8F4 30%,#CFC4EA 62%,#8E9CD6 86%,#6F86C8 100%)}
 .blob{position:absolute;border-radius:50%;opacity:.75;animation:drift 9s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate(var(--dx),var(--dy))}}
@@ -1530,7 +1531,8 @@ window.haysoAI = function (question, context, answers) {
     setTimeout(function () { splash.style.display = 'none'; window.dispatchEvent(new Event('hayso:ready')); }, 460);
   }
   document.getElementById('skip').onclick = finish;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+  // no loading intro (Sam meeting, 30 Nov): go straight to the page
+  finish(); return;
 
   var W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
