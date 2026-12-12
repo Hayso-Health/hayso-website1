@@ -196,6 +196,7 @@ tr:last-child td{border-bottom:0}
     <button class="nav" data-v="usage">Usage</button>
     <button class="nav" data-v="chats">hayso chats</button>
     <button class="nav" data-v="library">Library <span class="n" id="libN" style="display:none"></span></button>
+    <button class="nav" data-v="dobi">Dobi</button>
     <div class="foot"><div class="small" id="who"></div><a href="#" id="changepw" class="small">Change password</a> · <a href="#" id="signout" class="small">Sign out</a></div>
   </aside>
   <main id="main"></main>
@@ -320,8 +321,26 @@ document.querySelectorAll('.nav').forEach((b) => b.onclick = () => {
   view = b.dataset.v; document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('on', x === b));
   if (view === 'library') return libLoad();
   if (view === 'health') return hLoad();
+  if (view === 'dobi') return dobiOpen();
   render();
 });
+
+// ---------- Dobi tab (12 Dec 2026): the Dobi portal, live, inside this dashboard ----------
+// Hayso's server swaps its secret key for a one-time pass (60 seconds). The key never comes to this page.
+async function dobiOpen() {
+  const m = $('#main');
+  m.innerHTML = head('Dobi', 'hayso’s brain: what he knows, his tours and where Show me goes') + '<div class="panel glass">Opening Dobi…</div>';
+  const { data: r, error } = await SB.functions.invoke('dobi-pass', { body: {} });
+  if (view !== 'dobi') return;
+  const why = error ? 'The Dobi link isn’t switched on yet. The server part needs deploying.'
+    : r?.error === 'not_set_up' ? 'The Dobi link isn’t set up yet. The secret key from the Dobi portal needs adding to the Hayso server.'
+    : r?.error === 'key_wrong_or_tab_off' ? 'Dobi didn’t accept the key, or the dashboard tab is switched off in the Dobi portal (Account, Connect).'
+    : r?.error === 'admins_only' ? 'Only Hayso admins can open Dobi.'
+    : r?.error ? 'Dobi isn’t answering right now. Try again in a minute.' : '';
+  if (why || !r?.url) { m.innerHTML = head('Dobi', '') + `<div class="panel glass">${why || 'Dobi isn’t answering right now. Try again in a minute.'}</div>`; return; }
+  m.innerHTML = head('Dobi', 'Live from Dobi Cloud. Changes here reach the app straight away.')
+    + `<div class="glass" style="padding:0;overflow:hidden;border-radius:22px;height:calc(100vh - 150px);min-height:520px"><iframe src="${String(r.url).replace(/"/g, '&quot;')}" title="Dobi portal" style="width:100%;height:100%;border:0;display:block" allow="clipboard-write"></iframe></div>`;
+}
 
 // ---------- views ----------
 function head(title, sub) {
@@ -331,6 +350,7 @@ function kpi(label, v, s) { return `<div class="kpi glass"><div class="small">${
 
 function render() {
   const o = data.o, m = $('#main');
+  if (view === 'dobi') return dobiOpen();
   if (view === 'overview') return data.ins ? insRender(m) : overviewBasic(m, o, data.insErr ? '<div class="panel glass" style="margin:0 0 14px">The new insights aren’t switched on yet. The database update needs applying.</div>' : '');
   if (view === 'users') {
     const q = userQ.toLowerCase(), wk = Date.now() - 7 * 864e5;
