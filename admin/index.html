@@ -131,6 +131,32 @@ tr:last-child td{border-bottom:0}
 .fn-v{font-weight:700;text-align:right}.fn-v span{display:block;font-weight:400;font-size:12px;color:var(--muted)}.fn-v span.bad{color:#B4476F;font-weight:600}
 .stack{width:100%;max-width:26px;display:flex;flex-direction:column;border-radius:8px 8px 4px 4px;overflow:hidden;min-height:3px;background:rgba(24,33,31,.06)}.stack i{display:block;min-height:0}
 .money{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.money b{font-size:26px;letter-spacing:-.02em}
+/* round 2 (12 Dec): everything you can click shows a hand and lifts; pop-outs; hover tips; journeys */
+.click{cursor:pointer;transition:transform .12s,box-shadow .12s}.click:hover{transform:translateY(-2px);box-shadow:0 22px 34px -14px rgba(28,52,49,.28),0 2px 6px rgba(28,52,49,.08)}
+.kpi.click .s:after{content:' ›';color:var(--lilac);font-weight:700}
+.hb2.click{border-radius:10px;padding:7px 8px;margin:0 -8px}.hb2.click:hover{background:rgba(255,255,255,.7)}
+.bar.click:hover .stack,.bar.click:hover .b{filter:brightness(1.08) saturate(1.2)}
+#tip{position:fixed;z-index:60;pointer-events:none;background:rgba(24,33,31,.92);color:#fff;font-size:13px;line-height:1.4;padding:8px 11px;border-radius:10px;max-width:260px;display:none;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+#pop{position:fixed;inset:0;z-index:50;display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;background:rgba(243,242,239,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:auto}
+#pop.on{display:flex}
+#pop .pin{width:100%;max-width:760px;padding:24px 26px;position:relative;background:rgba(255,255,255,.88)}
+#pop .px{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(24,33,31,.06);cursor:pointer;font-size:20px;line-height:1}
+#pop h2{font-size:22px;margin:0 40px 4px 0}
+.prow{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:12px;cursor:pointer;margin:0 -10px}.prow:hover{background:rgba(156,140,242,.08)}
+.prow .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--blue),var(--lilac),var(--pink));flex:none}
+.prow .nm{font-weight:600}.prow .r{margin-left:auto;text-align:right;font-size:13px;color:var(--muted);white-space:nowrap}
+.jday{margin-top:16px}.jday h3{font-size:15px;margin-bottom:8px}
+.jpath{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.jpath .sc{padding:5px 11px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:600}
+.jpath .ac{padding:3px 9px;border-radius:99px;background:rgba(156,140,242,.14);font-size:12px;color:#5B4BB8}
+.jpath .er{padding:3px 9px;border-radius:99px;background:rgba(242,155,192,.25);font-size:12px}
+.jpath .ar{color:var(--faint);font-size:12px}
+.path{display:grid;grid-template-columns:1fr auto 1fr auto;gap:10px;align-items:center;padding:8px 8px;border-radius:10px;font-size:14px;margin:0 -8px}
+.path:hover{background:rgba(255,255,255,.7)}.path .ar{color:var(--lilac);font-weight:700}.path .n{font-weight:700;text-align:right;white-space:nowrap}.path .n span{font-weight:400;color:var(--muted);font-size:12px}
+.what{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+.tick{width:34px;height:34px;flex:none;border-radius:50%;border:1.5px solid rgba(24,33,31,.18);background:#fff;cursor:pointer;display:grid;place-items:center;color:transparent;font-size:16px;font-weight:800}
+.tick:hover{border-color:var(--good);color:var(--good)}.tick.done{background:var(--good);border-color:var(--good);color:#fff}
+.who2{font-size:12px;color:var(--muted)}
 .pwwrap{position:relative}.pwshow{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--petrol);font-weight:600;font-size:14px;padding:8px 10px;cursor:pointer;border-radius:10px}
 </style>
 </head>
@@ -174,6 +200,8 @@ tr:last-child td{border-bottom:0}
   </aside>
   <main id="main"></main>
 </section>
+<div id="pop" role="dialog" aria-modal="true" onclick="if(event.target===this)closePop()"><div class="pin glass"><button class="px" aria-label="Close" onclick="closePop()">×</button><div id="popBody"></div></div></div>
+<div id="tip"></div>
 
 <script>
 // Publishable key only (safe in a web page). Every read is checked server-side: only emails in app_admins get data.
@@ -240,9 +268,10 @@ async function start() {
 }
 
 async function load() {
-  const [o, u, f, c, er, us, ins] = await Promise.all([SB.rpc('admin_overview'), SB.rpc('admin_users'), SB.rpc('admin_feedback_v3'), SB.rpc('admin_chats'), SB.rpc('admin_errors'), SB.rpc('admin_usage'), SB.rpc('admin_insights', { p_days: insDays })]);
-  const fb = f.error ? ((await SB.rpc('admin_feedback_v2')).data || []) : (f.data || []);
-  data = { o: o.data || {}, users: u.data || [], fb, chats: c.data || [], errors: er.data || [], usage: us.data || {}, ins: ins.error ? null : ins.data, insErr: !!ins.error };
+  const [o, u, f, c, er, us, ins, pp, pa] = await Promise.all([SB.rpc('admin_overview'), SB.rpc('admin_users'), SB.rpc('admin_feedback_v4'), SB.rpc('admin_chats'), SB.rpc('admin_errors'), SB.rpc('admin_usage'), SB.rpc('admin_insights', { p_days: insDays }), SB.rpc('admin_people', { p_days: insDays }), SB.rpc('admin_paths', { p_days: insDays })]);
+  const fb = f.error ? ((await SB.rpc('admin_feedback_v3')).data || []) : (f.data || []);
+  data = { o: o.data || {}, users: u.data || [], fb, chats: c.data || [], errors: er.data || [], usage: us.data || {}, ins: ins.error ? null : ins.data, insErr: !!ins.error,
+    people: pp.error ? [] : (pp.data || []), paths: pa.error ? null : pa.data };
   const e7 = data.usage.errors_7d || 0; $('#erN').textContent = e7; $('#erN').style.display = e7 ? 'inline-block' : 'none';
   const n = data.fb.filter((x) => x.status === 'new' && !noise(x)).length;
   $('#fbN').textContent = n; $('#fbN').style.display = n ? 'inline-block' : 'none';
@@ -270,7 +299,11 @@ const TOPICS = [
   ['setup', 'Sign-in and setup', 'linear-gradient(135deg,#E6E3DD,#9AA3A0)', /sign|login|log in|account|onboard|setup|set up|password|email|notification/i],
 ];
 const topicOf = (x) => (TOPICS.find((t) => t[3].test(x.text || '')) || ['other', 'Everything else', 'linear-gradient(135deg,#E6E3DD,#C9C4BC)'])[0];
-const who = (x) => x.label || (x.email && !x.email.startsWith('Guest') ? x.email : 'Guest ' + short(x.user_id ?? x.id));
+// who exactly (12 Dec): their first name from the app, then their email, then the name we gave them. Never a guess.
+const realEmail = (e) => (e && !String(e).startsWith('Guest') ? e : '');
+const who = (x) => x.first_name || realEmail(x.email) || (x.label ? x.label + ' (named by us)' : 'Guest ' + short(x.user_id ?? x.id));
+const whoSub = (x) => [x.first_name && realEmail(x.email) ? realEmail(x.email) : '', x.guest || !realEmail(x.email) ? 'Guest account ' + short(x.user_id ?? x.id) : '',
+  x.platform ? (x.platform === 'ios' ? 'iPhone' : x.platform === 'android' ? 'Android' : x.platform) : '', x.app_version ? 'v' + x.app_version : ''].filter(Boolean).join(' · ');
 async function setLabel(id, label) {
   const { error } = await SB.rpc('admin_set_label', { uid: id, label });
   if (error) return document.querySelector('#main').insertAdjacentHTML('afterbegin', '<div class="err" style="margin-bottom:12px">Could not save the name. Try again.</div>');
@@ -335,7 +368,7 @@ function render() {
     // who's sending feedback: one row per person, with a name and a beta-patient tick
     const people = Object.values(data.fb.filter((x) => !noise(x)).reduce((acc, x) => {
       const k = x.user_id || 'none';
-      acc[k] = acc[k] || { id: x.user_id, n: 0, last: x.created_at, label: x.label, email: x.email, beta: x.beta };
+      acc[k] = acc[k] || { id: x.user_id, user_id: x.user_id, n: 0, last: x.created_at, label: x.label, email: x.email, beta: x.beta, first_name: x.first_name, guest: x.guest, platform: x.platform, app_version: x.app_version };
       acc[k].n++; if (x.created_at > acc[k].last) acc[k].last = x.created_at; return acc;
     }, {})).sort((a, b) => b.last.localeCompare(a.last));
     const count = (s) => all.filter((x) => x.status === s).length;
@@ -343,16 +376,17 @@ function render() {
     const groups = [...TOPICS, ['other', 'Everything else', 'linear-gradient(135deg,#E6E3DD,#C9C4BC)']];
     m.innerHTML = head('Feedback', 'Who sent what, when and where. From the Test button and from hayso in the app') + `
       ${fold('fb-people', '', 'People giving feedback', 'Name testers and tick beta patients', fmt(people.length), '', `<div class="wide"><table><thead><tr><th>Person</th><th>Name them</th><th>Beta patient</th><th>Feedback</th><th>Last sent</th><th></th></tr></thead><tbody>
-        ${people.map((p) => `<tr><td>${esc(who(p))}<div class="small">${p.email && !p.email.startsWith('Guest') ? '' : 'Guest · ' + short(p.id)}</div></td>
+        ${people.map((p) => `<tr><td><a href="#" onclick="event.preventDefault();journeyPop('${p.id}')" style="color:inherit;font-weight:600">${esc(who(p))}</a><div class="small">${esc(whoSub(p))}</div></td>
           <td><input value="${esc(p.label || '')}" placeholder="eg Sam, or Priya (on treatment)" style="width:100%;min-width:160px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);font:inherit;font-size:13px" onchange="setLabel('${p.id}', this.value)"></td>
           <td><input type="checkbox" ${p.beta ? 'checked' : ''} onchange="setBeta('${p.id}', this.checked)"></td>
           <td>${fmt(p.n)}</td><td>${ago(p.last)}</td>
           <td><button class="btn ghost" style="padding:5px 12px;font-size:12px" onclick="fbWho=fbWho==='${p.id}'?null:'${p.id}';render()">${fbWho === p.id ? 'Show everyone' : 'Only theirs'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No feedback yet</td></tr>'}
         </tbody></table>
-        <div class="small" style="margin-top:8px">Most testers sign in as guests, so there's no email. Give them a name here. Tick "Beta patient" for people actually on treatment.</div></div>`)}
+        <div class="small" style="margin-top:8px">Names come from the app (the first name they typed), then their email. Guests with neither show their account code: give them a name here. Tick "Beta patient" for people actually on treatment. Click a name to see their path through the app.</div></div>`)}
       <div class="tabs" style="margin-top:18px">${[['new', 'New'], ['in_progress', 'In progress'], ['fixed', 'Fixed'], ['all', 'All']].map(([k, l]) =>
         `<button class="${fbFilter === k ? 'on' : ''}" onclick="fbFilter='${k}';render()">${l} ${k === 'all' ? all.length : count(k)}</button>`).join('')}
         ${todo ? `<button class="on" style="background:linear-gradient(135deg,var(--blue),var(--lilac) 55%,var(--pink));border:0" onclick="analyseAll()">✦ Analyse ${todo} with AI</button>` : ''}
+        ${fbFilter !== 'fixed' && list.some((x) => x.status !== 'fixed') ? `<button onclick="fixAll()">✓ Mark these ${list.filter((x) => x.status !== 'fixed').length} as fixed</button>` : ''}
         <label class="small row" style="margin-left:auto"><input type="checkbox" ${betaOnly ? 'checked' : ''} onchange="betaOnly=this.checked;render()"> Beta patients only</label>
         <label class="small row"><input type="checkbox" ${hideNoise ? 'checked' : ''} onchange="hideNoise=this.checked;render()"> Hide test taps</label></div>
       ${groups.map(([k, title, dot]) => { const items = list.filter((x) => topicOf(x) === k); if (!items.length) return '';
@@ -434,7 +468,11 @@ function overviewBasic(m, o, note) {
 // ---------- Overview: the business and in-app insights dashboard (17 Nov) ----------
 // People, usage, funnels, retention. No money here: revenue goes in once RevenueCat gives real figures (George, 17 Nov).
 let insDays = 14;
-async function insLoad(n) { insDays = n; const r = await SB.rpc('admin_insights', { p_days: n }); if (!r.error) data.ins = r.data; render(); }
+async function insLoad(n) {
+  insDays = n;
+  const [r, pp, pa] = await Promise.all([SB.rpc('admin_insights', { p_days: n }), SB.rpc('admin_people', { p_days: n }), SB.rpc('admin_paths', { p_days: n })]);
+  if (!r.error) data.ins = r.data; if (!pp.error) data.people = pp.data || []; if (!pa.error) data.paths = pa.data; render();
+}
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const dd = (d) => new Date(d).getDate();
 function lineChart(vals, labels, id, tip) {
@@ -462,8 +500,100 @@ const PAGE = { '/': 'Home', '/support': 'Support', '/progress': 'Progress', '/co
   '/training-type': 'Choose your style', '/workouts/welcome': 'Plan welcome', '/workouts/diet': 'Choose diet theme', '/workouts/tailor': 'hayso tailor chat', '/workouts/creating': 'Creating plan',
   '/workouts/ready': 'Plan ready', '/workouts/plan': 'Your workout and diet plan', '/workouts/adjust': 'Adjust plan', '/photos': 'Progress photos', '/log': 'Log menu', '/log/water': 'Log water',
   '/log/workout': 'Log workout', '/log/jab': 'Log jab', '/log/symptoms': 'Log symptoms', '/meal/log': 'Log a meal', '/meal/camera': 'Meal camera', '/recipes': 'Recipes', '/recipes/:id': 'A recipe',
-  '/check-in': 'Weekly check-in', '/plan': 'My plan (treatment)', '/settings': 'Settings', '/coach': 'hayso chat', '/help': 'Urgent help', '/paywall': 'Paywall', '/welcome': 'Welcome (first run)' };
+  '/check-in': 'Weekly check-in', '/plan': 'My plan (treatment)', '/settings': 'Settings', '/coach': 'hayso chat', '/help': 'Urgent help', '/paywall': 'Paywall', '/welcome': 'Welcome (first run)',
+  '/meals': 'Meals', '/meal/quick': 'Log a meal (slide-up)', '/meal/breakdown': 'Meal check', '/meal/logged': 'Meal logged', '/recipes/picks': 'Recipe list', '/meals-setup': 'Meals set-up',
+  '/meal-plan': 'This week\'s meals', '/shopping-list': 'Shopping list', '/workouts/setup': 'Workout set-up', '/workouts/library': 'Workout library', '/exercises': 'Exercises', '/exercises/:id': 'An exercise',
+  '/learn': 'Learn', '/learn/:id': 'An article', '/inbox/:id': 'A message', '/edit-targets': 'Edit targets', '/reminders': 'Reminders', '/refer': 'Refer a friend', '/hayso-customise': 'Customise hayso',
+  '/message-clinic': 'Message the clinic', '/low-mood': 'Low mood support', '/log/missed': 'Missed dose', '/jab-logged': 'Jab logged', '/symptom-sent': 'Symptoms sent',
+  '/hello': 'Hello (first run)', '/agree': 'Terms (first run)', '/ai-consent': 'AI consent (first run)', '/stage': 'Treatment stage', '/injection-day': 'Injection day', '/dose': 'Dose', '/medication': 'Medication',
+  '/goals': 'Goal', '/body': 'Starting point', '/basics': 'Name (first run)', '/done': 'All set', '/consent': 'Data consent', '/code': 'Access code', '/sign-in': 'Sign in', '/early-access': 'Early access',
+  '/after/regain': 'After treatment', '/stopped': 'Stopped treatment', '/on-for': 'Time on treatment', '/was-on': 'Time on treatment', '/delete': 'Delete account', '/privacy': 'Privacy', '/feedback': 'Feedback', '/access': 'Access' };
 const pageName = (n) => PAGE[n] || n;
+// ---------- pop-outs and hover tips (12 Dec): every number and bar can be clicked to see who and what ----------
+const tipEl = () => document.getElementById('tip');
+document.addEventListener('mousemove', (e) => {
+  const t = e.target.closest && e.target.closest('[data-tip]'), el = tipEl(); if (!el) return;
+  if (!t) { el.style.display = 'none'; return; }
+  el.innerHTML = t.dataset.tip; el.style.display = 'block';
+  const w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.min(innerWidth - w - 12, e.clientX + 14) + 'px'; el.style.top = Math.max(8, e.clientY - h - 12) + 'px';
+});
+const popStack = [];
+function openPop(html, push = true) { if (push) popStack.push(html); $('#popBody').innerHTML = (popStack.length > 1 ? '<button class="btn ghost" style="padding:6px 14px;font-size:13px;margin-bottom:12px" onclick="popBack()">‹ Back</button>' : '') + html; $('#pop').classList.add('on'); tipEl().style.display = 'none'; }
+function popBack() { popStack.pop(); openPop(popStack[popStack.length - 1], false); }
+function closePop() { popStack.length = 0; $('#pop').classList.remove('on'); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
+const personById = (id) => (data.people || []).find((p) => p.id === id) || { id };
+const pName = (p) => p.first_name || realEmail(p.email) || (p.label ? p.label + ' (named by us)' : 'Guest ' + short(p.id));
+const pSub = (p) => [p.first_name && realEmail(p.email) ? p.email : '', p.guest || !realEmail(p.email) ? 'Guest account ' + short(p.id) : '',
+  p.platform ? (p.platform === 'ios' ? 'iPhone' : p.platform === 'android' ? 'Android' : p.platform) : '', p.app_version ? 'v' + p.app_version : '', p.joined ? 'joined ' + when(p.joined) : ''].filter(Boolean).join(' · ');
+function personRow(p, right) {
+  return `<div class="prow" onclick="journeyPop('${p.id}')"><span class="av">${esc((pName(p)[0] || '?').toUpperCase())}</span>
+    <div style="min-width:0"><div class="nm">${esc(pName(p))}${p.beta ? ' <span class="chip fixed">Beta</span>' : ''}</div><div class="small">${esc(pSub(p))}</div></div>
+    <div class="r">${right ?? (p.last_seen ? 'last seen ' + ago(p.last_seen) : 'never opened')}<br><span style="color:var(--lilac);font-weight:600">See their path ›</span></div></div>`;
+}
+function peoplePop(title, sub, list, right) {
+  openPop(`<h2>${title}</h2><div class="small" style="margin-bottom:12px">${sub}</div>${list.map((p) => personRow(p, right && right(p))).join('') || '<div class="empty">No one yet</div>'}`);
+}
+const dayKey = (d) => String(d).slice(0, 10);
+const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+function kpiPop(k) {
+  const P = data.people || [], n = insDays, since = Date.now() - n * 864e5;
+  if (k === 'total') return peoplePop('Everyone who has signed up', `${fmt(P.length)} people. Tap anyone to see their path through the app.`, P);
+  if (k === 'new') return peoplePop(`New in the last ${n} days`, 'Newest first', P.filter((p) => new Date(p.joined) > since).sort((a, b) => b.joined.localeCompare(a.joined)), (p) => 'joined ' + when(p.joined));
+  if (k === 'today') { const t = todayKey(); return peoplePop('On the app today', 'UK time', P.filter((p) => (p.days || []).map(dayKey).includes(t)), (p) => 'last seen ' + ago(p.last_seen)); }
+  if (k === 'period') return peoplePop(`On the app in the last ${n} days`, 'Most days used first', P.filter((p) => (p.days || []).length).sort((a, b) => b.days.length - a.days.length), (p) => `${p.days.length} day${p.days.length === 1 ? '' : 's'} · ${fmt(p.screens)} pages · ${fmt(p.actions)} taps`);
+  if (k === 'pages') return listPop('Pages people visited', `Last ${n} days. Tap a page to see who went there.`, (data.ins.screens_top || []).map((x) => [pageName(x.name), x.views, `${fmt(x.users)} people`, `eventPop('screen','${esc(x.name)}')`]));
+  if (k === 'taps') return listPop('Logs and taps', `Last ${n} days. Tap one to see who did it.`, (data.ins.actions || []).map((x) => [x.name.replace(/_/g, ' '), x.times, `${fmt(x.users)} people`, `eventPop('action','${esc(x.name)}')`]));
+  if (k === 'churn') { const c = data.ins.churn || {}; return openPop(`<h2>Churn</h2><p>Of the <b>${fmt(c.of)}</b> people who used the app in the week before last, <b>${fmt(c.lost)}</b> haven't opened it in the last 7 days.</p><p class="small">Early days: with a handful of testers, one person makes a big difference to this number.</p>`); }
+  if (k === 'back') { const b = data.ins.back_next_day || {}; return openPop(`<h2>Came back the next day</h2><p><b>${fmt(b.back)}</b> of <b>${fmt(b.of)}</b> new people opened the app again the day after they first used it.</p>`); }
+}
+function listPop(title, sub, rows) { // rows: [label, value, sub, onclick]
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  openPop(`<h2>${title}</h2><div class="small" style="margin-bottom:12px">${sub}</div>` + (rows.map((r) => `<div class="hb2 click" onclick="${r[3]}"><div class="hb2-l">${esc(r[0])}</div><div class="hb2-t"><i style="width:${Math.max(2, (r[1] / max) * 100)}%;background:linear-gradient(90deg,var(--blue),var(--lilac))"></i></div><div class="hb2-v">${fmt(r[1])} <span>${esc(r[2])} ›</span></div></div>`).join('') || '<div class="empty">Nothing yet</div>'));
+}
+async function eventPop(kind, name) {
+  openPop('<div class="empty">Loading…</div>');
+  const { data: rows, error } = await SB.rpc('admin_event_people', { p_kind: kind, p_name: name, p_days: insDays });
+  popStack.pop();
+  if (error) return openPop('<div class="err">Could not load that. Try again.</div>');
+  peoplePop(kind === 'screen' ? `Who went to ${esc(pageName(name))}` : `Who did “${esc(name.replace(/_/g, ' '))}”`, `Last ${insDays} days`,
+    rows.map((r) => ({ ...personById(r.id), _t: r.times, _l: r.last_at })), (p) => `${fmt(p._t)} time${p._t === 1 ? '' : 's'} · last ${ago(p._l)}`);
+}
+function dayPop(day) {
+  const P = (data.people || []).filter((p) => (p.days || []).map(dayKey).includes(day));
+  peoplePop('On the app on ' + new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), `${fmt(P.length)} people. Tap one to see what they did.`, P);
+}
+function signupPop(day) {
+  const P = (data.people || []).filter((p) => p.joined && new Date(p.joined).toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) === day);
+  peoplePop('Signed up on ' + new Date(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), `${fmt(P.length)} new`, P, (p) => 'joined ' + when(p.joined));
+}
+function areaPop(area) {
+  listPop(area, `The pages in this part of the app, last ${insDays} days. Tap one to see who went there.`,
+    (data.ins.screens_top || []).filter((x) => x.area === area).map((x) => [pageName(x.name), x.views, `${fmt(x.users)} people`, `eventPop('screen','${esc(x.name)}')`]));
+}
+async function journeyPop(id) {
+  const p = personById(id);
+  openPop('<div class="empty">Loading their path…</div>');
+  const { data: ev, error } = await SB.rpc('admin_user_journey', { uid: id, p_days: insDays });
+  popStack.pop();
+  if (error) return openPop('<div class="err">Could not load their path. Try again.</div>');
+  const byDay = {};
+  (ev || []).forEach((e) => { const d = new Date(e.at).toLocaleDateString('en-CA', { timeZone: 'Europe/London' }); (byDay[d] = byDay[d] || []).push(e); });
+  const days = Object.keys(byDay).sort().reverse();
+  const chip = (e) => e.kind === 'screen' ? `<span class="sc" data-tip="${new Date(e.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}">${esc(pageName(e.name.split('?')[0].replace(/\/(session|recipes|learn|exercise|exercises|inbox)\/[^/]+$/, '/$1/:id')))}</span>`
+    : e.kind === 'action' ? `<span class="ac" data-tip="Tap at ${new Date(e.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}">${esc(e.name.replace(/_/g, ' '))}</span>`
+    : `<span class="er" data-tip="${esc(e.name)}">error</span>`;
+  const fbs = data.fb.filter((x) => x.user_id === id);
+  openPop(`<div class="row" style="align-items:center;gap:12px"><span class="av" style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--blue),var(--lilac),var(--pink))">${esc((pName(p)[0] || '?').toUpperCase())}</span>
+      <div><h2 style="margin:0">${esc(pName(p))}</h2><div class="small">${esc(pSub(p))}</div></div></div>
+    <div class="row" style="flex-wrap:wrap;margin-top:14px;gap:8px"><span class="what">${fmt((p.days || []).length)} days in the last ${insDays}</span><span class="what">${fmt(p.screens)} pages</span><span class="what">${fmt(p.actions)} taps</span><span class="what">${p.onboarded ? 'Finished setup' : 'Setup not finished'}</span>${fbs.length ? `<span class="what">${fbs.length} feedback</span>` : ''}</div>
+    <div class="small" style="margin-top:14px">Their path, newest day first. Grey pills are pages, purple are taps. Hover for the time.</div>
+    ${days.map((d) => `<div class="jday"><h3>${new Date(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} <span class="small">· ${byDay[d].filter((e) => e.kind === 'screen').length} pages</span></h3>
+      <div class="jpath">${byDay[d].map(chip).join('<span class="ar">›</span>')}</div></div>`).join('') || '<div class="empty">No app activity in this period. They may have Help improve Hayso turned off.</div>'}
+    ${fbs.length ? `<div class="jday"><h3>Their feedback</h3>${fbs.map((f) => `<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="chip ${f.status}">${f.status === 'fixed' ? 'Fixed' : f.status === 'in_progress' ? 'In progress' : 'New'}</span> ${esc(f.text)} <span class="small">· ${when(f.created_at)}</span></div>`).join('')}</div>` : ''}`);
+}
+
 function insRender(m) {
   const x = data.ins;
   const g = x.growth || [], dly = x.daily || [], today = dly[dly.length - 1] || {};
@@ -472,45 +602,68 @@ function insRender(m) {
   const realFb = data.fb.filter((f) => !noise(f)), hrs = x.hours || [], maxH = Math.max(1, ...hrs.map((h) => h.n));
   const range = `<div class="tabs" style="margin:0">${[7, 14, 30].map((n) => `<button class="${insDays === n ? 'on' : ''}" onclick="insLoad(${n})">${n} days</button>`).join('')}</div>`;
   const sec = (t, sub) => `<div class="sec"><h2>${t}</h2>${sub ? `<span class="small">${sub}</span>` : ''}</div>`;
+  const ck = (label, v, sub, k, tip) => `<div class="kpi glass click" onclick="kpiPop('${k}')" data-tip="${esc(tip)}"><div class="small">${label}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  const hclick = (rows, color, on) => { const max = Math.max(1, ...rows.map((r) => r[1]));
+    return rows.map((r, i) => `<div class="hb2 click" onclick="${on(i)}" data-tip="${esc(r[0])}: ${fmt(r[1])}${esc(r[2] || '')}<br>Click to see more"><div class="hb2-l">${esc(r[0])}</div><div class="hb2-t"><i style="width:${Math.max(2, (r[1] / max) * 100)}%;background:${color || 'linear-gradient(90deg,var(--blue),var(--lilac))'}"></i></div><div class="hb2-v">${fmt(r[1])}${r[2] ? `<span>${esc(r[2])}</span>` : ''}</div></div>`).join('') || '<div class="small">Nothing yet</div>'; };
+  // total users line, with a hover tip and a click on each day
+  const W = 600, H = 170, n = g.length, vals = g.map((d) => d.total), maxV = Math.max(1, ...vals), minV = Math.min(...vals), lo = minV === maxV ? 0 : Math.max(0, minV - (maxV - minV) * 0.15);
+  const gx = (i) => (n < 2 ? W / 2 : 14 + (i / (n - 1)) * (W - 28)), gy = (v) => 12 + (1 - (v - lo) / Math.max(1, maxV - lo)) * (H - 40);
+  const pts = vals.map((v, i) => `${gx(i).toFixed(1)},${gy(v).toFixed(1)}`);
+  const growth = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Total users by day">
+    <defs><linearGradient id="grs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5FB4F0"/><stop offset=".5" stop-color="#9C8CF2"/><stop offset="1" stop-color="#F29BC0"/></linearGradient>
+    <linearGradient id="grf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9C8CF2" stop-opacity=".28"/><stop offset="1" stop-color="#9C8CF2" stop-opacity="0"/></linearGradient></defs>
+    ${n > 1 ? `<path d="M${pts.join(' L')} L${gx(n - 1)},${H - 24} L${gx(0)},${H - 24} Z" fill="url(#grf)"/><path d="M${pts.join(' L')}" fill="none" stroke="url(#grs)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${g.map((d, i) => `<g class="click" onclick="signupPop('${dayKey(d.day)}')" data-tip="<b>${new Date(d.day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</b><br>${fmt(d.total)} users in total<br>${fmt(d.signups)} signed up that day${d.signups ? '<br>Click to see who' : ''}">
+      <rect x="${(gx(i) - (W / Math.max(1, n)) / 2).toFixed(1)}" y="0" width="${(W / Math.max(1, n)).toFixed(1)}" height="${H - 20}" fill="transparent"/>
+      <circle cx="${gx(i).toFixed(1)}" cy="${gy(d.total).toFixed(1)}" r="${d.signups ? 5 : 2.5}" fill="#fff" stroke="#9C8CF2" stroke-width="2"/></g>`).join('')}
+    ${g.map((d, i) => (n <= 16 || i % Math.ceil(n / 12) === 0 ? `<text x="${gx(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#9AA3A0">${dd(d.day)}</text>` : '')).join('')}</svg>`;
+  const paths = data.paths || { steps: [], starts: [] };
   m.innerHTML = `<div class="top"><h1>Overview</h1>${range}<span class="small">Updated ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><button class="btn ghost" onclick="load()" style="padding:8px 16px">Refresh</button></div>
+    <div class="what" style="margin:-6px 0 4px">📱 The Hayso app on phones (iPhone and Android). Not the website. Admin logins are left out. Click any number, bar or row to see who.</div>
+
+    ${sec('People', '')}
     <div class="kpis">
-      ${kpi('Total users', fmt(x.total_users), 'everyone who has signed up')}
-      ${kpi('New sign-ups', fmt(newN), `in the last ${x.days} days`)}
-      ${kpi('On the app today', fmt(today.users || 0), `${fmt(today.screens || 0)} page views today`)}
-      ${kpi('On the app this period', fmt(x.users), `${x.avg_days_per_user ?? 0} days each, on average`)}
-      ${kpi('Page views', fmt(x.screens), `in the last ${x.days} days`)}
-      ${kpi('Logs and taps', fmt(x.actions_n), 'meals, water, workouts and more')}
-      ${kpi('Churn', churn.of ? pct(churn.lost, churn.of) + '%' : '–', churn.of ? `${fmt(churn.lost)} of ${fmt(churn.of)} stopped opening the app` : 'Needs 2 weeks of use')}
-      ${kpi('Came back next day', b1.of ? pct(b1.back, b1.of) + '%' : '–', b1.of ? `${fmt(b1.back)} of ${fmt(b1.of)} new people` : 'No new people yet')}
+      ${ck('Total users', fmt(x.total_users), 'everyone who has signed up', 'total', 'Everyone with a Hayso account. Click for the list.')}
+      ${ck('New sign-ups', fmt(newN), `in the last ${x.days} days`, 'new', 'Accounts made in this period. Click for who.')}
+      ${ck('On the app today', fmt(today.users || 0), `${fmt(today.screens || 0)} pages viewed today`, 'today', 'People who opened the app today, UK time. Click for who.')}
+      ${ck('Used it this period', fmt(x.users), `${x.avg_days_per_user ?? 0} days each, on average`, 'period', 'People who opened the app at least once in this period. Click for who, and how often.')}
     </div>
 
-    ${sec('Growth', `Last ${x.days} days`)}
+    ${sec('How they use it', `${fmt(x.screens)} pages · ${fmt(x.actions_n)} logs and taps`)}
+    <div class="kpis">
+      ${ck('Pages viewed', fmt(x.screens), `in the last ${x.days} days`, 'pages', 'Every screen opened. Click to see which pages.')}
+      ${ck('Logs and taps', fmt(x.actions_n), 'meals, water, workouts and more', 'taps', 'Things people did, like logging a meal. Click to see which.')}
+      ${kpi('Pages per visit', x.avg_screens_per_visit ?? 0, 'a visit is one person, one day')}
+      ${kpi('Minutes per visit', x.avg_minutes_per_visit ?? 0, 'first tap to last tap')}
+    </div>
+
+    ${sec('Growth', `Last ${x.days} days · hover for numbers, click a day for who`)}
     <div class="grid2e">
-      <div class="panel glass"><h2>Total users</h2>${lineChart(g.map((d) => d.total), g.map((d) => d.day), 'gr', 'Total users by day')}
-        <div class="legend"><span>${fmt(newN)} new sign-ups in this period</span></div></div>
+      <div class="panel glass"><h2>Total users</h2>${growth}<div class="legend"><span>${fmt(newN)} new sign-ups in this period. Bigger dots are days with sign-ups.</span></div></div>
       <div class="panel glass"><h2>People using the app each day</h2>
-        <div class="chart">${dly.map((d) => `<div class="bar" title="${d.day}: ${d.users} people (${d.ios} iPhone, ${d.android} Android), ${d.screens} page views">
+        <div class="chart">${dly.map((d) => `<div class="bar click" onclick="dayPop('${dayKey(d.day)}')" data-tip="<b>${new Date(d.day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</b><br>${fmt(d.users)} ${d.users === 1 ? 'person' : 'people'} (${fmt(d.ios)} iPhone, ${fmt(d.android)} Android)<br>${fmt(d.screens)} pages viewed<br>Click to see who">
           <div class="stack" style="height:${(d.users / maxU) * 130}px"><i style="flex:${d.android || 0};background:var(--pink)"></i><i style="flex:${d.ios || 0};background:var(--lilac)"></i><i style="flex:${Math.max(0, d.users - d.ios - d.android)};background:var(--blue)"></i></div>
           <span>${dd(d.day)}</span></div>`).join('')}</div>
         <div class="legend"><span><i style="background:var(--lilac)"></i>iPhone</span><span><i style="background:var(--pink)"></i>Android</span><span><i style="background:var(--blue)"></i>Other</span></div></div>
     </div>
 
-    ${sec('How people use the app', `${fmt(x.users)} people · ${fmt(x.screens)} page views · ${fmt(x.actions_n)} logs and taps`)}
-    <div class="kpis k3">
-      ${kpi('Days used', x.avg_days_per_user ?? 0, `per person in ${x.days} days`)}
-      ${kpi('Pages per visit', x.avg_screens_per_visit ?? 0, 'a visit is one person, one day')}
-      ${kpi('Minutes per visit', x.avg_minutes_per_visit ?? 0, 'first tap to last tap')}
+    ${sec('Usage paths', 'Where people go, in order. Click any row for who')}
+    <div class="grid2e">
+      <div class="panel glass"><h2>Where they go next</h2><div class="small" style="margin:-6px 0 8px">From one page to the next, same visit</div>
+        ${(paths.steps || []).slice(0, showN.paths || 8).map((r) => `<div class="path click" onclick="eventPop('screen','${esc(r.b)}')" data-tip="${fmt(r.times)} times, by ${fmt(r.users)} people<br>Click for who went to ${esc(pageName(r.b))}">
+          <span>${esc(pageName(r.a))}</span><span class="ar">→</span><span>${esc(pageName(r.b))}</span><span class="n">${fmt(r.times)} <span>· ${fmt(r.users)} ppl</span></span></div>`).join('') || '<div class="small">Nothing yet</div>'}
+        ${moreBtn('paths', (paths.steps || []).length)}</div>
+      <div class="panel glass"><h2>Where they spend time</h2>${hclick((x.areas || []).map((a) => [a.area, a.views, ` · ${fmt(a.users)} people`]), '', (i) => `areaPop('${esc((x.areas || [])[i].area)}')`)}
+        <h2 style="margin-top:18px">First page of the day</h2>${hclick((paths.starts || []).slice(0, 5).map((r) => [pageName(r.name), r.times, ' visits started here']), 'linear-gradient(90deg,var(--blue),var(--pink))', (i) => `eventPop('screen','${esc(paths.starts[i].name)}')`)}</div>
     </div>
     <div class="grid2e">
-      <div class="panel glass"><h2>Where they spend time</h2>${hbars((x.areas || []).map((a) => [a.area, a.views, ` · ${fmt(a.users)} people`]))}</div>
-      <div class="panel glass"><h2>What they do</h2>${hbars((x.actions || []).slice(0, 8).map((a) => [a.name.replace(/_/g, ' '), a.times, ` · ${fmt(a.users)} people`]), 'linear-gradient(90deg,var(--lilac),var(--pink))')}</div>
+      <div class="panel glass"><h2>Most visited pages</h2>${hclick((x.screens_top || []).slice(0, showN.pg || 6).map((p) => [pageName(p.name), p.views, ` · ${fmt(p.users)} people`]), '', (i) => `eventPop('screen','${esc(x.screens_top[i].name)}')`)}${moreBtn('pg', (x.screens_top || []).length)}</div>
+      <div class="panel glass"><h2>What they do</h2>${hclick((x.actions || []).slice(0, showN.act || 6).map((a) => [a.name.replace(/_/g, ' '), a.times, ` · ${fmt(a.users)} people`]), 'linear-gradient(90deg,var(--lilac),var(--pink))', (i) => `eventPop('action','${esc(x.actions[i].name)}')`)}${moreBtn('act', (x.actions || []).length)}</div>
     </div>
-    <div class="grid2e">
-      <div class="panel glass"><h2>Most visited pages</h2>${hbars((x.screens_top || []).slice(0, showN.pg || 5).map((p) => [pageName(p.name), p.views, ` · ${fmt(p.users)} people`]))}${moreBtn('pg', (x.screens_top || []).length)}</div>
-      <div class="panel glass"><h2>Time of day</h2>
-        <div class="chart" style="height:150px;gap:3px">${hrs.map((h) => `<div class="bar" title="${h.h}:00: ${h.n} page views"><div class="b" style="height:${(h.n / maxH) * 110}px;max-width:none"></div><span style="min-height:14px">${h.h % 3 === 0 ? h.h : ''}</span></div>`).join('')}</div>
-        <div class="legend"><span>Page views by hour, UK time</span></div></div>
-    </div>
+
+    ${sec('People', 'Most active first. Click anyone to see their whole path')}
+    <div class="panel glass" style="margin-top:10px">${(data.people || []).filter((p) => (p.days || []).length).sort((a, b) => b.screens - a.screens).slice(0, showN.ppl || 6).map((p) => personRow(p, `${(p.days || []).length} days · ${fmt(p.screens)} pages`)).join('') || '<div class="empty">No one has used the app in this period</div>'}
+      ${moreBtn('ppl', (data.people || []).filter((p) => (p.days || []).length).length)}</div>
 
     ${sec('Where people drop out', 'People who reached each step')}
     <div class="grid2e">
@@ -519,10 +672,16 @@ function insRender(m) {
     </div>
 
     ${sec('Coming back', '')}
+    <div class="kpis k3">
+      ${ck('Came back next day', b1.of ? pct(b1.back, b1.of) + '%' : '–', b1.of ? `${fmt(b1.back)} of ${fmt(b1.of)} new people` : 'No new people yet', 'back', 'Of new people, how many opened it again the next day.')}
+      ${kpi('Still here a week on', b7.of ? pct(b7.back, b7.of) + '%' : '–', b7.of ? `${fmt(b7.back)} of ${fmt(b7.of)}` : 'Needs a week of use')}
+      ${ck('Churn', churn.of ? pct(churn.lost, churn.of) + '%' : '–', churn.of ? `${fmt(churn.lost)} of ${fmt(churn.of)} stopped opening it` : 'Needs 2 weeks of use', 'churn', 'People who used it the week before last but not this week.')}
+    </div>
     <div class="grid2e">
-      <div class="panel glass"><h2>Retention and churn</h2>
-        ${hbars([['Back the next day', pct(b1.back, b1.of), `% · ${fmt(b1.back)} of ${fmt(b1.of)}`], ['Still here a week on', pct(b7.back, b7.of), `% · ${fmt(b7.back)} of ${fmt(b7.of)}`], ['Stopped opening it', pct(churn.lost, churn.of), `% · ${fmt(churn.lost)} of ${fmt(churn.of)}`]], 'linear-gradient(90deg,var(--blue),var(--pink))')}</div>
-      <div class="panel glass"><h2>Last page before leaving</h2>${hbars((x.exits || []).slice(0, 6).map((e) => [pageName(e.name), e.times, ' visits ended here']), 'linear-gradient(90deg,var(--pink),var(--lilac))')}</div>
+      <div class="panel glass"><h2>Last page before leaving</h2>${hclick((x.exits || []).slice(0, 6).map((e) => [pageName(e.name), e.times, ' visits ended here']), 'linear-gradient(90deg,var(--pink),var(--lilac))', (i) => `eventPop('screen','${esc(x.exits[i].name)}')`)}</div>
+      <div class="panel glass"><h2>Time of day</h2>
+        <div class="chart" style="height:150px;gap:3px">${hrs.map((h) => `<div class="bar" data-tip="${h.h}:00 to ${h.h + 1}:00<br>${fmt(h.n)} pages viewed"><div class="b" style="height:${(h.n / maxH) * 110}px;max-width:none"></div><span style="min-height:14px">${h.h % 3 === 0 ? h.h : ''}</span></div>`).join('')}</div>
+        <div class="legend"><span>Pages viewed by hour, UK time</span></div></div>
     </div>
 
     ${sec('Phones and versions', '')}
@@ -533,7 +692,8 @@ function insRender(m) {
 
     ${sec('Latest feedback', `${fmt(realFb.filter((f) => f.status === 'new').length)} new`)}
     <div class="panel glass" style="margin-top:0">
-      ${realFb.slice(0, 5).map((f) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="chip ${f.type}">${f.type}</span> <span class="small">${when(f.created_at)}</span><div style="margin-top:4px;font-size:14px">${esc(f.text)}</div></div>`).join('') || '<div class="empty">No feedback yet</div>'}
+      ${realFb.slice(0, 5).map((f) => `<div class="prow" style="cursor:default"><button class="tick${f.status === 'fixed' ? ' done' : ''}" title="${f.status === 'fixed' ? 'Fixed. Click to reopen' : 'Mark as fixed'}" onclick="quickFix('${f.id}')">✓</button>
+        <div style="min-width:0;flex:1"><div style="font-size:14px">${esc(f.text)}</div><div class="small">${esc(who(f))} · ${when(f.created_at)}</div></div></div>`).join('') || '<div class="empty">No feedback yet</div>'}
       <button class="btn ghost" style="margin-top:12px;padding:8px 16px" onclick="go('feedback')">See all</button></div>`;
 }
 
@@ -616,8 +776,9 @@ function hRender(m) {
 function fbItem(x) {
   const on = openSet.has('i-' + x.id);
   return `<div class="fbi${on ? ' open' : ''}"><div class="fbi-h" onclick="tog('i-${x.id}')">
+      <button class="tick${x.status === 'fixed' ? ' done' : ''}" title="${x.status === 'fixed' ? 'Fixed. Click to reopen' : 'Mark as fixed'}" aria-label="${x.status === 'fixed' ? 'Reopen' : 'Mark as fixed'}" onclick="event.stopPropagation();quickFix('${x.id}')">✓</button>
       <span class="chip ${x.type}">${x.type === 'bug' ? 'Bug' : 'Idea'}</span><span class="txt">${esc(x.text)}</span>
-      <span class="small" style="white-space:nowrap">${esc(who(x))} · ${when(x.created_at)}</span>${x.ai ? '<span class="chip" title="Analysed">✦</span>' : ''}${chev}</div>
+      <span style="text-align:right;white-space:nowrap"><span class="small" style="color:var(--ink);font-weight:600" onclick="event.stopPropagation();${x.user_id ? `journeyPop('${x.user_id}')` : ''}">${esc(who(x))}</span><div class="who2">${esc(whoSub(x))} · ${when(x.created_at)}</div></span>${x.ai ? '<span class="chip" title="Analysed">✦</span>' : ''}${chev}</div>
     ${on ? `<div class="fbi-b">
       <div class="row" style="flex-wrap:wrap">${x.source === 'hayso' ? '<span class="chip">via hayso</span>' : ''}${x.beta ? '<span class="chip fixed">Beta patient</span>' : ''}${x.screen ? `<span class="small">Screen: ${esc(x.screen)}</span>` : ''}
         <label class="small row" style="margin-left:auto">Status <select style="border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff" onchange="setStatus('${x.id}',this.value)">${[['new', 'New'], ['in_progress', 'In progress'], ['fixed', 'Fixed']].map(([k, l]) => `<option value="${k}" ${x.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
@@ -846,6 +1007,18 @@ async function libPages(id) {
   lib.openJob = id; lib.pages[id] = (await SB.rpc('admin_lib_job_pages', { p_job: id })).data || []; render();
 }
 function go(v) { document.querySelector(`.nav[data-v="${v}"]`).click(); }
+async function quickFix(id) {
+  const f = data.fb.find((x) => x.id === id); if (!f) return;
+  await setStatus(id, f.status === 'fixed' ? 'new' : 'fixed');
+  if ($('#pop').classList.contains('on') && popStack.length) { /* keep pop-outs as they are */ }
+}
+async function fixAll() {
+  const all = data.fb.filter((x) => (!hideNoise || !noise(x)) && (!betaOnly || x.beta) && (!fbWho || x.user_id === fbWho) && (fbFilter === 'all' || x.status === fbFilter) && x.status !== 'fixed');
+  if (!all.length || !confirm(`Mark ${all.length} feedback as fixed?`)) return;
+  for (const x of all) { const { error } = await SB.rpc('admin_set_feedback_status', { feedback_id: x.id, new_status: 'fixed' }); if (!error) x.status = 'fixed'; }
+  const n = data.fb.filter((x) => x.status === 'new' && !noise(x)).length; $('#fbN').textContent = n; $('#fbN').style.display = n ? 'inline-block' : 'none';
+  render();
+}
 async function setStatus(id, s) {
   const { error } = await SB.rpc('admin_set_feedback_status', { feedback_id: id, new_status: s });
   if (error) { document.querySelector('#main').insertAdjacentHTML('afterbegin', '<div class="err" style="margin-bottom:12px">Could not save that change. Try again.</div>'); return; }
