@@ -69,14 +69,15 @@ p{margin:0}
 .top.shade::before{opacity:.92}
 
 /* the slides: a tall section with one screen pinned while you scroll through six steps */
-.sx{position:relative;height:calc(100svh + 5 * 90svh)}
+.sx{position:relative;height:calc(100svh + 4 * 90svh)}
 .stick{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(28px,4vw,60px);padding:84px clamp(24px,6vw,96px) 40px}
 .col{position:relative;min-height:320px}
-.col.l{justify-self:end;width:min(100%,360px)}
+.col.l{justify-self:end;width:min(100%,520px)}
+.col.l .kick{font-size:13px}
 .col.r{justify-self:start;width:min(100%,400px)}
 .t{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s ease;pointer-events:none}
 .t.on{opacity:1;transform:none;pointer-events:auto}
-.t h1,.t h2{font-size:clamp(34px,3.8vw,52px);margin-top:14px}
+.t h1,.t h2{font-size:clamp(40px,5.2vw,84px);margin-top:16px;line-height:1.04}
 .t .lead + .lead{margin-top:12px;font-size:15px}
 .pts{list-style:none;margin:22px 0 0;padding:0;border-top:1px solid var(--line)}
 .pts li{display:flex;gap:14px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
@@ -92,11 +93,11 @@ p{margin:0}
 .device::before{left:-3px;top:17%;height:5%;box-shadow:0 calc(var(--ph)*.085) 0 0 #c3c6cd,0 calc(var(--ph)*.16) 0 0 #c3c6cd}
 .device::after{right:-3px;top:27%;height:11%}
 .bezel{position:relative;padding:calc(var(--ph)*.013);border-radius:calc(var(--ph)*.068);background:#08090c}
-.phone{position:relative;height:var(--ph);width:calc(var(--ph) * .4333);border-radius:calc(var(--ph)*.056);overflow:hidden;background:var(--paper)}
+.phone{position:relative;height:var(--ph);width:calc(var(--ph) * .4367);border-radius:calc(var(--ph)*.056);overflow:hidden;background:var(--paper)}
 .phone div{position:absolute;inset:0;background-size:cover;background-position:top center;opacity:0;transition:opacity .5s ease}
 .phone div.on{opacity:1}
 .island{position:absolute;left:50%;top:calc(var(--ph)*.026);width:calc(var(--ph)*.125);height:calc(var(--ph)*.036);margin-left:calc(var(--ph)*-.0625);border-radius:99px;background:#08090c}
-.s-home{background-image:url('/assets/nd/scr_home_light.jpg')}.s-log{background-image:url('/assets/nd/scr_log_light.jpg')}.s-support{background-image:url('/assets/nd/scr_support_light.jpg')}
+.s-home{background-image:url('/assets/nd/scr_home_light.jpg')}.s-support{background-image:url('/assets/nd/scr_support_light.jpg')}
 .s-meal{background-image:url('/assets/nd/scr_meal_light.jpg')}.s-progress{background-image:url('/assets/nd/scr_progress_light.jpg')}.s-workouts{background-image:url('/assets/nd/scr_workouts_light.jpg')}
 .dots{position:absolute;right:clamp(14px,2.4vw,34px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
 .dots button{width:22px;height:22px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
@@ -155,7 +156,7 @@ body.pre .hayso-cc{display:none}
 
 @media (max-width:860px){
   .hayso-cc{inset:auto 12px 12px 12px!important;max-width:none!important}
-  .sx{height:calc(100svh + 5 * 80svh)}
+  .sx{height:calc(100svh + 4 * 80svh)}
   .stick{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:18px;padding:78px 22px 22px;align-items:start;justify-items:center}
   .col.l{justify-self:center;width:100%;min-height:148px;text-align:center}
   .col.l .t{justify-content:flex-start}
@@ -195,7 +196,6 @@ body.pre .hayso-cc{display:none}
   <div class="stick">
     <div class="col l">
       <div class="t on"><p class="kick">Hayso for you</p><h1 id="h1">Support for every step of treatment</h1><p class="mlead">Food, movement and how you feel, in one calm app.</p></div>
-      <div class="t"><p class="kick">Log</p><h2>Log it in seconds</h2><p class="mlead">Meals, water, treatment days and how you feel.</p></div>
       <div class="t"><p class="kick">Support</p><h2>Ask Hayso anything</h2><p class="mlead">Questions at 2am? Hayso answers in plain words, any time.</p></div>
       <div class="t"><p class="kick">Meals</p><h2>Meals worked out for you</h2><p class="mlead">Recipes with the protein, carbs and fat already counted.</p></div>
       <div class="t"><p class="kick">Progress</p><h2>Progress you can see</h2><p class="mlead">Milestones, protein and strength, on one clear line.</p></div>
@@ -204,20 +204,19 @@ body.pre .hayso-cc{display:none}
     <div class="device" id="phone" role="img" aria-label="The Hayso app on a phone">
       <div class="bezel">
         <div class="phone" id="screen">
-          <div class="s-home on"></div><div class="s-log"></div><div class="s-support"></div><div class="s-meal"></div><div class="s-progress"></div><div class="s-workouts"></div>
+          <div class="s-home on"></div><div class="s-support"></div><div class="s-meal"></div><div class="s-progress"></div><div class="s-workouts"></div>
         </div>
         <i class="island"></i>
       </div>
     </div>
     <div class="col r">
       <div class="t on"><p class="lead">Food, movement and how you feel, in one calm app. For before, during and after prescribed treatment.</p><div class="ctas"><a class="btn" href="#join">Join the beta</a></div></div>
-      <div class="t"><p class="lead">Tap Quick log on Home and you’re done.</p><ul class="pts"><li><i style="background:#F2A25A"></i><div><b>Meals and protein</b><span>Snap a photo or type it</span></div></li><li><i style="background:#6F8DFF"></i><div><b>Water</b><span>One tap per glass</span></div></li><li><i style="background:#9B6BF0"></i><div><b>Treatment days</b><span>Never lose track</span></div></li><li><i style="background:#F0679E"></i><div><b>How you feel</b><span>Side effects, mood, energy</span></div></li></ul></div>
       <div class="t"><p class="lead">Questions at 2am? Hayso answers in plain words, any time.</p><p class="lead">General tips only. Hayso never gives medical advice.</p></div>
       <div class="t"><p class="lead">Recipes with the protein, carbs and fat already counted.</p><ul class="pts"><li><i style="background:#F0679E"></i><div><b>Dietitian recipes</b><span>From our dietitian partner</span></div></li><li><i style="background:#6F8DFF"></i><div><b>Swaps built in</b><span>Veggie, dairy-free and more</span></div></li><li><i style="background:#9B6BF0"></i><div><b>One tap to log</b><span>Tap “I ate this” and it’s counted</span></div></li></ul></div>
       <div class="t"><p class="lead">Milestones, protein and strength, on one clear line.</p><ul class="pts"><li><i style="background:#9B6BF0"></i><div><b>Milestones</b><span>Marked off as you reach them</span></div></li><li><i style="background:#F0679E"></i><div><b>Protein</b><span>See your week at a glance</span></div></li><li><i style="background:#6F8DFF"></i><div><b>Strength</b><span>Sessions that keep muscle</span></div></li></ul></div>
       <div class="t"><p class="lead">Short strength sessions, planned around your week.</p><p class="lead">Guided move by move, at your pace.</p><div class="ctas"><a class="btn" href="#join">Join the beta</a></div></div>
     </div>
-    <div class="dots" id="dots" role="tablist" aria-label="Steps"><button type="button" aria-label="Hayso for you" class="on"></button><button type="button" aria-label="Log"></button><button type="button" aria-label="Support"></button><button type="button" aria-label="Meals"></button><button type="button" aria-label="Progress"></button><button type="button" aria-label="Workouts"></button></div>
+    <div class="dots" id="dots" role="tablist" aria-label="Steps"><button type="button" aria-label="Hayso for you" class="on"></button><button type="button" aria-label="Support"></button><button type="button" aria-label="Meals"></button><button type="button" aria-label="Progress"></button><button type="button" aria-label="Workouts"></button></div>
   </div>
 </section>
 
