@@ -89,7 +89,7 @@
   ].join('');
 
   var HTML = [
-    '<p>We\'d like to use analytics cookies to understand how clinics find this site. ',
+    '<p>We\'d like to use analytics cookies to understand how people find this site. ',
     'Your data stays in the EU, and nothing here affects joining the waiting list. ',
     '<a href="/cookies">Cookie Policy</a>.</p>',
     '<div>',
@@ -128,9 +128,11 @@
       settings.addEventListener('click', function () { banner.hidden = false; });
     }
 
+    // No analytics key set = no analytics cookies at all, so there is nothing to ask about yet.
+    var configured = !!POSTHOG_KEY && POSTHOG_KEY.charAt(0) !== '[';
     var existing = readChoice();
     if (existing === 'accepted') loadAnalytics();
-    else if (existing === null) banner.hidden = false;
+    else if (existing === null && configured) banner.hidden = false;
   }
 
   if (document.readyState === 'loading') {
