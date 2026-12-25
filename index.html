@@ -45,11 +45,11 @@ else if(/^#(for-clinics|welcome|book-demo)$/.test(location.hash)||/[?&]ref=/.tes
 /* Hayso website, new design (24 Dec 2026). One page: splash, six slides, join the beta, footer.
    Morning (light) only, for everyone (George, 24 Dec). Brand pack: DM Sans light and medium, DM Mono labels. */
 :root{--paper:#FFF6F0;--ink:#0E1513;--muted:rgba(14,21,19,.72);--faint:rgba(14,21,19,.5);--line:rgba(14,21,19,.14);--edge:rgba(14,21,19,.16);
-  --solid:#0E1513;--onsolid:#fff;--field:rgba(255,255,255,.55);--flow:url('/assets/nd/flow_light.jpg');--danger:#D23B3B;color-scheme:light}
+  --solid:#0E1513;--onsolid:#fff;--field:rgba(255,255,255,.55);--flow:url('/assets/nd/flow_light_v2.jpg');--grain:url('/assets/nd/grain.png');--danger:#D23B3B;color-scheme:light}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;font-family:'DM Sans',system-ui,-apple-system,sans-serif;font-weight:300;line-height:1.5;color:var(--ink);background:var(--paper);overflow-x:hidden}
-body::before{content:'';position:fixed;inset:0;z-index:-1;background:var(--flow) center/100% 100% no-repeat}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:var(--grain) 0 0/160px 160px repeat,var(--flow) center/100% 100% no-repeat}
 a{color:inherit}
 h1,h2{margin:0;font-weight:500;letter-spacing:-.02em;line-height:1.08;text-wrap:balance}
 p{margin:0}
@@ -141,7 +141,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:24px
 
 /* splash: the same ring as the app. In from the left, round twice, settles; hayso fades in; the ring leaves. Under 2.5 seconds. */
 .splash{position:fixed;inset:0;z-index:50;pointer-events:none}
-.splash::before{content:'';position:absolute;inset:0;background:var(--paper) var(--flow) center/100% 100% no-repeat;transition:opacity .4s}
+.splash::before{content:'';position:absolute;inset:0;background:var(--grain) 0 0/160px 160px repeat,var(--flow) center/100% 100% no-repeat;background-color:var(--paper);transition:opacity .4s}
 .splash.clear::before{opacity:0}
 .splash svg.ringsvg{position:absolute;inset:0;width:100%;height:100%}
 .splash .sw{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);opacity:0}
@@ -238,7 +238,7 @@ body.pre .hayso-cc{display:none}
       <input id="em" type="email" required placeholder="Your email" autocomplete="email">
       <button class="btn" type="submit">Join the beta</button>
     </form>
-    <label class="cons" id="cons"><input type="checkbox" id="ok" form="wait" required><span>I agree to Hayso contacting me about the waitlist. See the <a href="/privacy.html">privacy notice</a>.</span></label>
+    <label class="cons" id="cons"><input type="checkbox" id="ok" form="wait" required><span>I agree to Hayso contacting me about the beta. See the <a href="/privacy.html">privacy notice</a>.</span></label>
     <p class="fine" id="fine">We’ll only email you about Hayso, and you can unsubscribe at any time.</p>
     <p class="thanks" id="thanks" role="status"></p>
     <p class="urgent">Feeling unwell? Call <b>NHS 111</b>. In an emergency, call <b class="red">999</b>.</p>
@@ -387,14 +387,14 @@ body.pre .hayso-cc{display:none}
   /* ---------- join the beta: the same waiting list as before (Supabase table waitlist_submissions) ---------- */
   var SB_URL = 'https://hjscmvavrlxzxqirrdfb.supabase.co/rest/v1/waitlist_submissions';
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhqc2NtdmF2cmx4enhxaXJyZGZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwNzg2MTgsImV4cCI6MjEwMjY1NDYxOH0.hBDgMfb0L2Zeig4qJPU-5AYsK5snafty67JPCJWlkfg'; // public anon key, unchanged
-  var CONSENT = 'I agree to Hayso contacting me about the waitlist. See the privacy notice.';
+  var CONSENT = 'I agree to Hayso contacting me about the beta. See the privacy notice.';
   var form = $('#wait'), thanks = $('#thanks');
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var email = $('#em').value.trim(), btn = $('button', form), old = btn.textContent, p = new URLSearchParams(location.search);
     btn.disabled = true; btn.textContent = 'Sending…';
     var row = { name: 'Patient (website)', email: email, phone: null, clinic: 'Patient waitlist', role: 'patient', location: null, patients: 'n/a',
-      utm_source: p.get('utm_source') || 'website', utm_medium: 'patient-waitlist', utm_campaign: p.get('utm_campaign') || null,
+      utm_source: p.get('utm_source') || 'website', utm_medium: 'beta-request', utm_campaign: p.get('utm_campaign') || null,
       marketing_consent: true, consent_at: new Date().toISOString(), consent_text: CONSENT, consent_source_url: location.href, privacy_policy_version: '2026-08-19' };
     fetch(SB_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, Prefer: 'return=minimal' }, body: JSON.stringify(row) })
       .then(function (r) { if (!r.ok) return r.text().then(function (t) { throw new Error(t); }); })
@@ -402,7 +402,7 @@ body.pre .hayso-cc{display:none}
         btn.disabled = false; btn.textContent = old;
         form.style.display = 'none'; $('#cons').style.display = 'none'; $('#fine').style.display = 'none';
         thanks.textContent = ''; var hd = document.createElement('b'); hd.textContent = 'Email sent'; thanks.appendChild(hd);
-        thanks.appendChild(document.createTextNode('Thanks, you’re on the Hayso waitlist. Please check your junk folder for your confirmation email. We’ll email you the moment the app is live.'));
+        thanks.appendChild(document.createTextNode('Thanks, we’ve got your request. We’ll email your access code once you’re approved. Please check your junk folder too.'));
         var fx = document.createElement('button'); fx.type = 'button'; fx.className = 'fix'; fx.textContent = 'Wrong email? Change it';
         fx.onclick = function () { thanks.style.display = 'none'; form.style.display = ''; $('#cons').style.display = ''; $('#fine').style.display = ''; $('#em').focus(); $('#em').select(); };
         thanks.appendChild(fx); thanks.style.display = 'block';
