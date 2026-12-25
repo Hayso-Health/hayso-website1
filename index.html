@@ -60,10 +60,16 @@ p{margin:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 26px;border-radius:99px;border:0;background:var(--solid);color:var(--onsolid);font:500 15.5px 'DM Sans',system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:opacity .2s}
 .btn:hover{opacity:.86}
 .btn.sm{min-height:42px;padding:0 20px;font-size:14.5px}
+/* the slide's call to action: centred under the copy, slim, no pill. Solid ink, squared corners (George, 25 Dec). */
+.ctas{display:flex;justify-content:center}
+.btn.big{min-height:46px;padding:0 30px;font:500 16px 'DM Sans',system-ui,sans-serif;border-radius:12px;gap:10px}
+.btn.big::after{content:'→';font-weight:300;transition:transform .2s}
+.btn.big:hover::after{transform:translateX(4px)}
+.btn.big.mjoin{display:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
 /* top bar: the logo and one button. Nothing else. */
-.top{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:18px clamp(20px,4vw,48px);padding-top:calc(18px + env(safe-area-inset-top,0px))}
+.top{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px clamp(20px,4vw,48px);padding-top:calc(18px + env(safe-area-inset-top,0px))}
 .top a.home{display:block;text-decoration:none}
 .top::before{content:'';position:absolute;inset:0 0 -22px 0;z-index:-1;background:linear-gradient(var(--paper) 35%,transparent);opacity:0;transition:opacity .3s;pointer-events:none}
 .top.shade::before{opacity:.92}
@@ -84,7 +90,7 @@ p{margin:0}
 .pts i{flex:none;width:8px;height:8px;border-radius:50%;transform:translateY(-1px)}
 .pts b{display:block;font-weight:500;font-size:16.5px}
 .pts span{display:block;font-size:14.5px;color:var(--muted)}
-.ctas{margin-top:26px}
+.ctas{margin-top:52px}
 .device{--ph:min(74svh,700px);position:relative;flex:none;padding:calc(var(--ph)*.011);border-radius:calc(var(--ph)*.078);
   background:linear-gradient(135deg,#fbfbfc 0%,#c9ccd3 14%,#f3f4f6 30%,#b4b8c1 52%,#eceef1 70%,#a9adb7 86%,#e4e6ea 100%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 0 3px 1px rgba(0,0,0,.12),0 0 0 1px rgba(60,64,72,.28),0 36px 80px rgba(120,60,70,.24),0 8px 20px rgba(120,60,70,.12)}
@@ -139,7 +145,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:24px
 .splash.clear::before{opacity:0}
 .splash svg.ringsvg{position:absolute;inset:0;width:100%;height:100%}
 .splash .sw{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);opacity:0}
-body.pre .top,body.pre .col,body.pre .device,body.pre .dots{opacity:0}
+body.pre .top,body.pre .col,body.pre .device,body.pre .dots,body.pre .mjoin{opacity:0}
 .top,.col,.dots{transition:opacity .5s ease}
 .device{transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
 body.pre .device{transform:translateY(30px)}
@@ -161,9 +167,11 @@ body.pre .hayso-cc{display:none}
   .col.l{justify-self:center;width:100%;min-height:148px;text-align:center}
   .col.l .t{justify-content:flex-start}
   .col.r{display:none}
+  .btn.big.mjoin{display:flex;width:min(100%,320px)}
+  .stick{grid-template-rows:auto 1fr auto}
   .t h1,.t h2{font-size:clamp(28px,8vw,36px);margin-top:8px}
   .t .mlead{display:block;margin-top:10px;font-size:16px;color:var(--muted)}
-  .device{--ph:calc(100svh - 296px)}
+  .device{--ph:calc(100svh - 364px)}
   .dots{right:6px}
   .wait{flex-direction:column}
   .wait input[type=email]{flex:none;width:100%}
@@ -187,8 +195,7 @@ body.pre .hayso-cc{display:none}
 </div>
 
 <header class="top" id="top">
-  <a class="home" href="/" aria-label="Hayso home"><svg class="wm " role="img" aria-label="hayso" viewBox="0 -760 2960 1010" style="height:26px"><path d="M78 0Q67 0 60 -8Q52 -15 52 -26V-684Q52 -695 60 -702Q67 -710 78 -710H240Q250 -710 258 -702Q266 -695 266 -684V-465Q292 -495 332 -512Q371 -530 421 -530Q475 -530 520 -505Q566 -480 594 -430Q621 -380 621 -304V-26Q621 -15 613 -8Q605 0 595 0H432Q421 0 414 -8Q406 -15 406 -26V-297Q406 -334 388 -354Q370 -374 337 -374Q304 -374 285 -354Q266 -334 266 -297V-26Q266 -15 258 -8Q250 0 240 0ZM860 10Q805 10 762 -11Q718 -32 694 -68Q669 -103 669 -147Q669 -219 728 -260Q786 -302 884 -318L1000 -336V-343Q1000 -374 990 -390Q980 -405 950 -405Q929 -405 916 -397Q903 -389 892 -374Q882 -363 866 -363H725Q715 -363 708 -369Q702 -375 703 -385Q704 -403 718 -428Q732 -452 762 -476Q791 -499 838 -514Q885 -530 951 -530Q1018 -530 1066 -515Q1114 -500 1145 -473Q1176 -446 1191 -408Q1206 -369 1206 -322V-26Q1206 -15 1198 -8Q1191 0 1180 0H1035Q1024 0 1016 -8Q1008 -15 1008 -26V-58Q995 -38 974 -23Q952 -8 924 1Q895 10 860 10ZM918 -121Q943 -121 962 -132Q981 -142 992 -164Q1002 -186 1002 -219V-226L930 -212Q893 -205 878 -192Q863 -179 863 -162Q863 -150 870 -141Q877 -132 890 -126Q902 -121 918 -121ZM1365 190Q1356 190 1350 184Q1343 178 1343 169Q1343 167 1344 164Q1344 161 1345 157L1425 -32L1232 -487Q1230 -493 1230 -497Q1232 -506 1238 -513Q1245 -520 1254 -520H1395Q1410 -520 1416 -512Q1423 -505 1426 -498L1524 -238L1625 -498Q1629 -506 1636 -513Q1643 -520 1657 -520H1797Q1805 -520 1812 -514Q1819 -507 1819 -499Q1819 -493 1817 -487L1535 168Q1531 176 1524 183Q1516 190 1502 190ZM2074 10Q2006 10 1958 -4Q1910 -19 1880 -41Q1849 -63 1835 -86Q1821 -110 1820 -128Q1819 -139 1826 -146Q1834 -154 1843 -154H1988Q1989 -154 1991 -154Q1993 -153 1995 -151Q2008 -147 2020 -138Q2031 -129 2046 -122Q2060 -115 2080 -115Q2097 -115 2110 -122Q2124 -130 2124 -144Q2124 -156 2116 -165Q2109 -174 2085 -182Q2061 -191 2008 -201Q1959 -211 1918 -230Q1878 -250 1854 -283Q1831 -316 1831 -364Q1831 -405 1858 -443Q1885 -481 1938 -506Q1992 -530 2070 -530Q2129 -530 2174 -516Q2220 -502 2252 -481Q2283 -460 2300 -436Q2316 -412 2317 -393Q2318 -382 2311 -374Q2304 -367 2295 -367H2164Q2161 -367 2158 -368Q2154 -368 2152 -370Q2138 -373 2126 -382Q2115 -390 2102 -398Q2089 -405 2069 -405Q2052 -405 2042 -397Q2031 -389 2031 -376Q2031 -365 2038 -356Q2045 -347 2070 -339Q2095 -331 2149 -322Q2219 -311 2261 -286Q2303 -260 2321 -226Q2339 -192 2339 -158Q2339 -107 2308 -69Q2278 -31 2218 -10Q2159 10 2074 10Z" fill="currentColor"/><g transform="translate(2385 -535.6) scale(5.512)"><path d="M 47.35 14.77 A 35.33 35.33 0 1 1 15.1 44.6" fill="none" stroke="url(#rg)" stroke-width="27.33" stroke-linecap="round"/></g></svg></a>
-  <a class="btn sm" href="#join">Join the beta</a>
+  <a class="home" href="/" aria-label="Hayso home"><svg class="wm " role="img" aria-label="hayso" viewBox="0 -760 2960 1010" style="height:46px"><path d="M78 0Q67 0 60 -8Q52 -15 52 -26V-684Q52 -695 60 -702Q67 -710 78 -710H240Q250 -710 258 -702Q266 -695 266 -684V-465Q292 -495 332 -512Q371 -530 421 -530Q475 -530 520 -505Q566 -480 594 -430Q621 -380 621 -304V-26Q621 -15 613 -8Q605 0 595 0H432Q421 0 414 -8Q406 -15 406 -26V-297Q406 -334 388 -354Q370 -374 337 -374Q304 -374 285 -354Q266 -334 266 -297V-26Q266 -15 258 -8Q250 0 240 0ZM860 10Q805 10 762 -11Q718 -32 694 -68Q669 -103 669 -147Q669 -219 728 -260Q786 -302 884 -318L1000 -336V-343Q1000 -374 990 -390Q980 -405 950 -405Q929 -405 916 -397Q903 -389 892 -374Q882 -363 866 -363H725Q715 -363 708 -369Q702 -375 703 -385Q704 -403 718 -428Q732 -452 762 -476Q791 -499 838 -514Q885 -530 951 -530Q1018 -530 1066 -515Q1114 -500 1145 -473Q1176 -446 1191 -408Q1206 -369 1206 -322V-26Q1206 -15 1198 -8Q1191 0 1180 0H1035Q1024 0 1016 -8Q1008 -15 1008 -26V-58Q995 -38 974 -23Q952 -8 924 1Q895 10 860 10ZM918 -121Q943 -121 962 -132Q981 -142 992 -164Q1002 -186 1002 -219V-226L930 -212Q893 -205 878 -192Q863 -179 863 -162Q863 -150 870 -141Q877 -132 890 -126Q902 -121 918 -121ZM1365 190Q1356 190 1350 184Q1343 178 1343 169Q1343 167 1344 164Q1344 161 1345 157L1425 -32L1232 -487Q1230 -493 1230 -497Q1232 -506 1238 -513Q1245 -520 1254 -520H1395Q1410 -520 1416 -512Q1423 -505 1426 -498L1524 -238L1625 -498Q1629 -506 1636 -513Q1643 -520 1657 -520H1797Q1805 -520 1812 -514Q1819 -507 1819 -499Q1819 -493 1817 -487L1535 168Q1531 176 1524 183Q1516 190 1502 190ZM2074 10Q2006 10 1958 -4Q1910 -19 1880 -41Q1849 -63 1835 -86Q1821 -110 1820 -128Q1819 -139 1826 -146Q1834 -154 1843 -154H1988Q1989 -154 1991 -154Q1993 -153 1995 -151Q2008 -147 2020 -138Q2031 -129 2046 -122Q2060 -115 2080 -115Q2097 -115 2110 -122Q2124 -130 2124 -144Q2124 -156 2116 -165Q2109 -174 2085 -182Q2061 -191 2008 -201Q1959 -211 1918 -230Q1878 -250 1854 -283Q1831 -316 1831 -364Q1831 -405 1858 -443Q1885 -481 1938 -506Q1992 -530 2070 -530Q2129 -530 2174 -516Q2220 -502 2252 -481Q2283 -460 2300 -436Q2316 -412 2317 -393Q2318 -382 2311 -374Q2304 -367 2295 -367H2164Q2161 -367 2158 -368Q2154 -368 2152 -370Q2138 -373 2126 -382Q2115 -390 2102 -398Q2089 -405 2069 -405Q2052 -405 2042 -397Q2031 -389 2031 -376Q2031 -365 2038 -356Q2045 -347 2070 -339Q2095 -331 2149 -322Q2219 -311 2261 -286Q2303 -260 2321 -226Q2339 -192 2339 -158Q2339 -107 2308 -69Q2278 -31 2218 -10Q2159 10 2074 10Z" fill="currentColor"/><g transform="translate(2385 -535.6) scale(5.512)"><path d="M 47.35 14.77 A 35.33 35.33 0 1 1 15.1 44.6" fill="none" stroke="url(#rg)" stroke-width="27.33" stroke-linecap="round"/></g></svg></a>
 </header>
 
 <main>
@@ -210,12 +217,13 @@ body.pre .hayso-cc{display:none}
       </div>
     </div>
     <div class="col r">
-      <div class="t on"><p class="lead">Food, movement and how you feel, in one calm app. For before, during and after prescribed treatment.</p><div class="ctas"><a class="btn" href="#join">Join the beta</a></div></div>
-      <div class="t"><p class="lead">Questions at 2am? Hayso answers in plain words, any time.</p><p class="lead">General tips only. Hayso never gives medical advice.</p></div>
-      <div class="t"><p class="lead">Recipes with the protein, carbs and fat already counted.</p><ul class="pts"><li><i style="background:#F0679E"></i><div><b>Dietitian recipes</b><span>From our dietitian partner</span></div></li><li><i style="background:#6F8DFF"></i><div><b>Swaps built in</b><span>Veggie, dairy-free and more</span></div></li><li><i style="background:#9B6BF0"></i><div><b>One tap to log</b><span>Tap “I ate this” and it’s counted</span></div></li></ul></div>
-      <div class="t"><p class="lead">Milestones, protein and strength, on one clear line.</p><ul class="pts"><li><i style="background:#9B6BF0"></i><div><b>Milestones</b><span>Marked off as you reach them</span></div></li><li><i style="background:#F0679E"></i><div><b>Protein</b><span>See your week at a glance</span></div></li><li><i style="background:#6F8DFF"></i><div><b>Strength</b><span>Sessions that keep muscle</span></div></li></ul></div>
-      <div class="t"><p class="lead">Short strength sessions, planned around your week.</p><p class="lead">Guided move by move, at your pace.</p><div class="ctas"><a class="btn" href="#join">Join the beta</a></div></div>
+      <div class="t on"><p class="lead">Food, movement and how you feel, in one calm app. For before, during and after prescribed treatment.</p><div class="ctas"><a class="btn big" href="#join">Join the beta</a></div></div>
+      <div class="t"><p class="lead">Questions at 2am? Hayso answers in plain words, any time.</p><p class="lead">General tips only. Hayso never gives medical advice.</p><div class="ctas"><a class="btn big" href="#join">Join the beta</a></div></div>
+      <div class="t"><p class="lead">Recipes with the protein, carbs and fat already counted.</p><ul class="pts"><li><i style="background:#F0679E"></i><div><b>Dietitian recipes</b><span>From our dietitian partner</span></div></li><li><i style="background:#6F8DFF"></i><div><b>Swaps built in</b><span>Veggie, dairy-free and more</span></div></li><li><i style="background:#9B6BF0"></i><div><b>One tap to log</b><span>Tap “I ate this” and it’s counted</span></div></li></ul><div class="ctas"><a class="btn big" href="#join">Join the beta</a></div></div>
+      <div class="t"><p class="lead">Milestones, protein and strength, on one clear line.</p><ul class="pts"><li><i style="background:#9B6BF0"></i><div><b>Milestones</b><span>Marked off as you reach them</span></div></li><li><i style="background:#F0679E"></i><div><b>Protein</b><span>See your week at a glance</span></div></li><li><i style="background:#6F8DFF"></i><div><b>Strength</b><span>Sessions that keep muscle</span></div></li></ul><div class="ctas"><a class="btn big" href="#join">Join the beta</a></div></div>
+      <div class="t"><p class="lead">Short strength sessions, planned around your week.</p><p class="lead">Guided move by move, at your pace.</p><div class="ctas"><a class="btn big" href="#join">Join the beta</a></div></div>
     </div>
+    <a class="btn big mjoin" href="#join">Join the beta</a>
     <div class="dots" id="dots" role="tablist" aria-label="Steps"><button type="button" aria-label="Hayso for you" class="on"></button><button type="button" aria-label="Support"></button><button type="button" aria-label="Meals"></button><button type="button" aria-label="Progress"></button><button type="button" aria-label="Workouts"></button></div>
   </div>
 </section>
