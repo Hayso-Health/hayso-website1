@@ -70,11 +70,11 @@ p{margin:0}
 
 /* the slides: a tall section with one screen pinned while you scroll through six steps */
 .sx{position:relative;height:calc(100svh + 4 * 90svh)}
-.stick{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(28px,4vw,60px);padding:84px clamp(24px,6vw,96px) 40px}
+.stick{position:sticky;top:0;height:100svh;overflow:hidden;max-width:1560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(28px,4vw,60px);padding:84px clamp(24px,6vw,96px) 40px}
 .col{position:relative;min-height:320px}
-.col.l{justify-self:end;width:min(100%,520px)}
+.col.l{justify-self:start;width:min(100%,520px)}
 .col.l .kick{font-size:13px}
-.col.r{justify-self:start;width:min(100%,400px)}
+.col.r{justify-self:end;width:min(100%,340px)}
 .t{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s ease;pointer-events:none}
 .t.on{opacity:1;transform:none;pointer-events:auto}
 .t h1,.t h2{font-size:clamp(40px,5.2vw,84px);margin-top:16px;line-height:1.04}
