@@ -163,7 +163,8 @@ tr:last-child td{border-bottom:0}
 /* 27 Dec 2026: Hayso dashboard in the new design system (Night). Lines, not boxes. No tiles, no pills. Frosted glass only on the side bar and pop-outs. */
 :root{--paper:#0A0C18;--ink:#FFFFFF;--petrol:#FFFFFF;--muted:rgba(255,255,255,.72);--faint:rgba(255,255,255,.5);--line:rgba(255,255,255,.16);--blue:#6F8DFF;--lilac:#9B6BF0;--pink:#F0679E;--orange:#F2A25A;--good:#7FD8B8;--warn:#F2A25A}
 body{background:#0A0C18!important;color:#fff;font-weight:300}
-body:before{content:'';position:fixed;inset:0;z-index:-1;background:#0A0C18 url('/admin/bg-night.jpg') center/cover no-repeat}
+body:before{content:'';position:fixed;inset:0;z-index:-2;background:radial-gradient(62% 46% at 66% 112%,rgba(252,170,84,1) 0%,rgba(246,128,96,.9) 26%,rgba(240,103,158,.6) 48%,rgba(155,107,240,0) 74%),radial-gradient(60% 50% at 18% 122%,rgba(240,103,158,.6) 0%,rgba(155,107,240,0) 62%),radial-gradient(130% 85% at 50% 108%,rgba(104,74,222,.85) 0%,rgba(72,58,180,.45) 45%,rgba(40,40,120,0) 78%),radial-gradient(90% 70% at 85% -15%,rgba(56,70,170,.5) 0%,rgba(56,70,170,0) 62%),#0A0C18}
+body:after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.34;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");background-size:240px 240px}
 h1,h2,h3{font-weight:400!important;letter-spacing:-.02em}
 .top h1{font-size:34px!important;font-weight:300!important}
 .glass{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
@@ -235,6 +236,23 @@ b,strong{font-weight:500}
 .what{background:transparent!important;border:1px solid var(--line)!important;border-radius:6px!important;color:#fff!important;box-shadow:none!important}
 .htile{border-top:0!important;padding:14px 0!important}.hgrid{border-bottom:1px solid var(--line)}
 .fbi-h .txt{white-space:normal!important}
+/* 27 Dec, round 2: page tabs and pictures */
+.ptabs{gap:30px!important;border-bottom:1px solid var(--line)!important;margin:0 0 20px!important}
+.ptabs button{font-size:16px!important;padding:10px 0 12px!important;margin-bottom:-1px!important}
+.tabs button span{color:var(--faint);font-weight:300;margin-left:3px}
+.tabs.sub{gap:20px!important;margin:0 0 14px!important}.tabs.sub button{font-size:14px!important}
+.tabsub{margin:0 0 12px}.tools{flex-wrap:wrap;margin:0 0 8px}.tools .btn{padding:7px 14px!important;font-size:13px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 44px;align-items:start}
+@media (max-width:1100px){.grid3{grid-template-columns:1fr}}
+.kpis+.panel{border-top:0!important}
+.seg{display:flex;gap:3px;height:14px;margin:8px 0 18px}.seg i{display:block;border-radius:3px;min-width:6px}
+.segl{display:flex;gap:52px;flex-wrap:wrap}.segl b{display:block;font-size:34px;font-weight:200!important;letter-spacing:-.03em}.segl span{color:var(--muted);font-size:14px}.segl span i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px}
+.mini{display:flex;align-items:center;gap:10px}.mini span{min-width:26px}.mini .hb2-t{flex:1;max-width:130px}
+.fold.intab{border-top:0!important}.fold.intab .fold-h{display:none!important}
+.grid3 .chart{height:150px}.grid3 .panel{padding-bottom:14px!important}.kpi .v{font-size:40px!important}.kpi{padding:14px 22px 16px!important}
+.sec.intab{margin-top:6px!important}.sec.intab~.sec.intab{margin-top:34px!important}
+.top{align-items:center!important;margin-bottom:12px!important}
+tr.click:hover td{background:rgba(255,255,255,.05)}
 </style>
 </head>
 <body>
@@ -277,7 +295,7 @@ b,strong{font-weight:500}
     <div class="navg">The app</div>
     <button class="nav" data-v="usage">Usage</button>
     <button class="nav" data-v="library">Research library <span class="n" id="libN" style="display:none"></span></button>
-    <button class="nav" data-v="dobi">Dobi</button>
+    <button class="nav" data-v="dobi">hayso’s guide</button>
     <div class="foot"><div class="small" id="who"></div><a href="#" id="changepw" class="small">Change password</a> · <a href="#" id="signout" class="small">Sign out</a></div>
   </aside>
   <main id="main"></main>
@@ -363,7 +381,7 @@ async function load() {
 let betaOnly = false, fbWho = null;
 const openSet = new Set(), showN = {};
 const tog = (k) => { openSet.has(k) ? openSet.delete(k) : openSet.add(k); render(); };
-const moreBtn = (k, total) => { const n = showN[k] || 5; return total > n ? `<button class="btn ghost more" onclick="showN['${k}']=${n + 10};render()">Show ${Math.min(10, total - n)} more</button>` : ''; };
+const moreBtn = (k, total, d = 5) => { const n = showN[k] || d; return total > n ? `<button class="btn ghost more" onclick="showN['${k}']=${n + 10};render()">Show ${Math.min(10, total - n)} more</button>` : ''; };
 const chev = '<span class="chev"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 function fold(k, dot, title, sub, count, extra, body) {
   const on = !openSet.has(k); // 27 Dec: sections start open, tap to close
@@ -406,21 +424,85 @@ document.querySelectorAll('.nav').forEach((b) => b.onclick = () => {
   render();
 });
 
-// ---------- Dobi tab (12 Dec 2026): the Dobi portal, live, inside this dashboard ----------
-// Hayso's server swaps its secret key for a one-time pass (60 seconds). The key never comes to this page.
-async function dobiOpen() {
-  const m = $('#main');
-  m.innerHTML = head('Dobi', 'hayso’s brain: what he knows, his tours and where Show me goes') + '<div class="panel glass">Opening Dobi…</div>';
+// ---------- hayso's guide (27 Dec 2026): Dobi's data for Hayso, in the Hayso style. No embedded portal. ----------
+// Hayso's server (the dobi-data function) holds the Dobi key and makes the calls. The key never comes to this page.
+// It can read the app map, the what's-new news, usage and the write log, and steer the news. Nothing else.
+let dobi = null, dobiTab = 'glance', dobiDays = 14, dobiMsg = '', dobiBusy = false;
+async function dobiLoad() {
+  $('#main').innerHTML = head('hayso’s guide', 'Loading…');
+  const { data: r, error } = await SB.functions.invoke('dobi-data', { body: { days: dobiDays } });
+  dobi = error || !r ? { error: 'not_built' } : r; dobiMsg = '';
+  if (view === 'dobi') render();
+}
+function dobiOpen() { if (!dobi) return dobiLoad(); dobiRender($('#main')); }
+const DOBI_ERR = { not_built: ['Not switched on yet', 'The server part is written but not live on Hayso’s database yet.'], not_set_up: ['Waiting for the key', 'The server part is live. It needs the Dobi data key added to Hayso’s server.'],
+  key_wrong: ['Dobi did not accept the key', 'The key on Hayso’s server is old or wrong. Make a new one in Dobi and add it again.'], admins_only: ['Admins only', 'Only Hayso admins can open this page.'],
+  too_many: ['Too many checks this hour', 'Dobi allows 600 reads an hour. Try again later.'], dobi_down: ['Dobi isn’t answering', 'Try again in a minute.'] };
+const DOBI_SAY = { nothing_to_change: 'There is no update open, so nothing changed.', words_refused: 'Dobi refused those words. Try plainer ones.', bad_change: 'That change was not sent. It was not one Dobi allows.', too_many: 'Too many changes this hour. Try again later.', key_wrong: 'Dobi did not accept the key.', dobi_down: 'Dobi isn’t answering. Nothing was changed.' };
+async function dobiSet(change) {
+  if (dobiBusy) return; dobiBusy = true; dobiMsg = ''; render();
+  const { data: r, error } = await SB.functions.invoke('dobi-data', { body: { do: 'news_set', change } });
+  dobiBusy = false;
+  if (error || !r) dobiMsg = DOBI_SAY.dobi_down;
+  else if (r.error) dobiMsg = DOBI_SAY[r.error] || DOBI_SAY.dobi_down;
+  else { if (r.update !== undefined) dobi.news = { ...dobi.news, update: r.update }; dobiMsg = 'Saved. It reaches the app in about 30 seconds.'; }
+  render();
+}
+async function dobiTabOpen() {
+  const w = window.open('', '_blank');
   const { data: r, error } = await SB.functions.invoke('dobi-pass', { body: {} });
-  if (view !== 'dobi') return;
-  const why = error ? 'The Dobi link isn’t switched on yet. The server part needs deploying.'
-    : r?.error === 'not_set_up' ? 'The Dobi link isn’t set up yet. The secret key from the Dobi portal needs adding to the Hayso server.'
-    : r?.error === 'key_wrong_or_tab_off' ? 'Dobi didn’t accept the key, or the dashboard tab is switched off in the Dobi portal (Account, Connect).'
-    : r?.error === 'admins_only' ? 'Only Hayso admins can open Dobi.'
-    : r?.error ? 'Dobi isn’t answering right now. Try again in a minute.' : '';
-  if (why || !r?.url) { m.innerHTML = head('Dobi', '') + `<div class="panel glass">${why || 'Dobi isn’t answering right now. Try again in a minute.'}</div>`; return; }
-  m.innerHTML = head('Dobi', 'Live from Dobi Cloud. Changes here reach the app straight away.')
-    + `<div class="glass" style="padding:0;overflow:hidden;border-radius:22px;height:calc(100vh - 150px);min-height:520px"><iframe src="${String(r.url).replace(/"/g, '&quot;')}" title="Dobi portal" style="width:100%;height:100%;border:0;display:block" allow="clipboard-write"></iframe></div>`;
+  if (!error && r?.url && /^https:\/\//.test(r.url)) { if (w) w.location = r.url; return; }
+  if (w) w.close(); dobiMsg = 'Dobi’s own page isn’t opening right now.'; render();
+}
+function dobiRender(m) {
+  const top = (sub) => `<div class="top"><h1>hayso’s guide</h1><span class="small">${sub}</span><button class="btn ghost" onclick="dobiLoad()" style="padding:8px 16px">Refresh</button></div>`;
+  if (dobi.error) { const e = DOBI_ERR[dobi.error] || DOBI_ERR.dobi_down;
+    m.innerHTML = top('The app map, what’s new and usage, from Dobi') + `<div class="panel glass" style="border-top:0"><h2>${e[0]}</h2><div class="small" style="margin:6px 0 18px;max-width:560px">${e[1]}</div><button class="btn ghost" onclick="dobiTabOpen()">Open Dobi’s own page in a new tab</button>${dobiMsg ? `<div class="err" style="margin-top:14px">${esc(dobiMsg)}</div>` : ''}</div>`; return; }
+  const map = dobi.map || {}, pages = map.pages || [], targets = map.targets || [], paths = map.paths || [], news = dobi.news || {}, up = news.update || null;
+  const u = dobi.usage || {}, tot = u.total || {}, byDay = u.by_day || [], log = dobi.log || [];
+  const label = (id) => (targets.find((t) => t.id === id) || {}).label || id;
+  const pageTitle = (p) => (pages.find((x) => x.path === p) || {}).title || p || '–';
+  const chg = (c) => (c.paused === true ? 'Paused it' : c.paused === false ? 'Started showing it' : c.say !== undefined ? `New words for ${label(c.item)}: ${c.say}` : c.on === false ? `Hid ${label(c.item)}` : c.on === true ? `Showed ${label(c.item)}` : 'Other');
+  const tabs = ptabs('dobiTab', [['glance', 'At a glance'], ['paths', 'Guided paths', paths.length], ['map', 'Pages and buttons', targets.length], ['news', 'What’s new', up ? (up.items || []).length : 0], ['log', 'Changes made here', log.length]], dobiTab);
+  const say = dobiMsg ? `<div class="small tabsub" style="color:#fff">${esc(dobiMsg)}</div>` : '';
+  let body = '';
+  if (dobiTab === 'glance') {
+    const dnum = (d) => String(new Date(d).getDate()), step = Math.ceil(byDay.length / 16) || 1;
+    const col = (k, word) => vbars(byDay.map((d, i) => [i % step ? '' : dnum(d.day), d[k] || 0]), word);
+    body = `<div class="kpis">${kpi('Pages opened', fmt(tot.screens), `last ${u.days || dobiDays} days`)}${kpi('Taps', fmt(tot.taps), 'buttons and logs')}${kpi('App errors', fmt(tot.errors), 'seen by Dobi')}${kpi('Offered what’s new', fmt(tot.news_offer), `${fmt(tot.news_yes)} tapped Show me`)}</div>
+      <div class="panel glass"><h2>What hayso knows about the app</h2>${segbar([['Pages', pages.length, 'var(--blue)', "dobiTab='map';render()"], ['Buttons and places', targets.length, 'var(--lilac)', "dobiTab='map';render()"], ['Guided paths', paths.length, 'var(--pink)', "dobiTab='paths';render()"]])}
+        <div class="small" style="margin-top:14px">App version ${esc(map.version || '–')} · last scanned ${ago(map.scanned_at)}</div></div>
+      <div class="grid3">
+        <div class="panel glass"><h2>Pages opened each day</h2>${col('screens', 'pages')}</div>
+        <div class="panel glass"><h2>Taps each day</h2>${col('taps', 'taps')}</div>
+        <div class="panel glass"><h2>What’s new</h2>${tot.news_offer ? segbar([['Tapped Show me', tot.news_yes || 0, 'var(--good)'], ['Not now', Math.max(0, (tot.news_offer || 0) - (tot.news_yes || 0)), 'rgba(255,255,255,.32)']]) : '<div class="small">hayso has not offered a what’s-new tour to anyone yet.</div>'}
+          <div class="small" style="margin-top:14px">${up ? (up.paused ? 'An update is open and paused.' : 'An update is open and showing.') : 'No update open right now.'} <a href="#" onclick="event.preventDefault();dobiTab='news';render()">See it</a></div></div>
+      </div>`;
+  } else if (dobiTab === 'paths') {
+    body = `<div class="small tabsub">The step-by-step paths hayso walks people through. They come from the app itself, so they change when the app changes.</div>
+      ${paths.slice(0, showN['dbp'] || 5).map((p) => `<div class="fbi open"><div class="fbi-h" style="cursor:default"><span class="txt"><b>${esc(p.label)}</b>${p.say ? ` <span class="small">· ${esc(p.say)}</span>` : ''}</span><span class="small" style="white-space:nowrap">starts on ${esc(pageTitle(p.path))}</span></div>
+        <div class="fbi-b"><div class="jpath">${(p.steps || []).map((s, i) => `${i ? '<span class="arr">→</span>' : ''}<span class="ac">${esc(label(s))}</span>`).join('') || '<span class="small">No steps listed</span>'}</div></div></div>`).join('') || '<div class="empty">No guided paths yet</div>'}${moreBtn('dbp', paths.length, 5)}`;
+  } else if (dobiTab === 'map') {
+    const per = pages.map((p) => [p.title || p.path, targets.filter((t) => t.path === p.path).length]).filter((r) => r[1]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    body = `<div class="grid2"><div class="panel glass" style="border-top:0"><h2>Buttons hayso can point to, by page</h2>${hbars(per.map(([l, n]) => [l, n]))}</div>
+      <div class="panel glass wide" style="border-top:0"><h2>Buttons and places</h2><table><thead><tr><th>Name</th><th>Page</th><th>What hayso says</th></tr></thead><tbody>
+        ${targets.slice(0, showN['dbt'] || 7).map((t) => `<tr><td><b>${esc(t.label)}</b><div class="small">${esc(t.kind || '')}</div></td><td>${esc(pageTitle(t.path))}</td><td>${esc(t.say || '–')}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Nothing mapped yet</td></tr>'}</tbody></table>${moreBtn('dbt', targets.length, 7)}</div></div>`;
+  } else if (dobiTab === 'news') {
+    const head2 = `<div class="small tabsub">Dobi spots new buttons and screens by itself. hayso then offers to show people round, once. Watching since ${when(news.started)}.</div>`;
+    if (!up) body = head2 + `<div class="panel glass" style="border-top:0"><h2>Nothing new to show people right now</h2><div class="small" style="margin-top:6px;max-width:560px">When Dobi spots a change in the app, it appears here. You can then pause it, hide an item or change hayso’s words.</div></div>`;
+    else body = head2 + `<div class="row tools"><b>${up.paused ? 'Paused. Nobody is being offered this.' : 'Showing. hayso is offering this to people.'}</b>
+        <button class="btn ghost" style="margin-left:auto" ${dobiBusy ? 'disabled' : ''} onclick="dobiSet({paused:${up.paused ? 'false' : 'true'}})">${up.paused ? 'Start showing it' : 'Pause it'}</button></div>${say}
+      <div class="wide"><table><thead><tr><th>What changed</th><th>Page</th><th>What hayso says (200 letters at most)</th><th>Show it</th></tr></thead><tbody>
+      ${(up.items || []).map((it) => `<tr><td><b>${esc(it.label)}</b></td><td>${esc(pageTitle(it.path))}</td>
+        <td><input value="${esc(it.say || '')}" maxlength="200" style="width:100%;min-width:260px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);font:inherit;font-size:13px" onchange="dobiSet({item:this.dataset.id,say:this.value})" data-id="${esc(it.id)}"></td>
+        <td><input type="checkbox" ${it.on !== false ? 'checked' : ''} data-id="${esc(it.id)}" onchange="dobiSet({item:this.dataset.id,on:this.checked})"></td></tr>`).join('') || '<tr><td colspan="4" class="empty">No items</td></tr>'}</tbody></table></div>`;
+    if (!up) body += say;
+  } else {
+    body = `<div class="small tabsub">Every change made from this page, kept by Dobi. Newest first.</div><div class="wide"><table><thead><tr><th>When</th><th>What</th><th>Change</th><th>Worked</th><th>Key</th></tr></thead><tbody>
+      ${log.slice(0, showN['dbl'] || 8).map((l) => `<tr><td>${when(l.at)}</td><td>${esc(l.do === 'news_set' ? 'What’s new' : l.do)}</td><td>${esc(chg(l.change || {}))}</td><td>${l.ok ? 'Yes' : 'No'}</td><td>ends ${esc(l.key || '–')}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No changes made yet</td></tr>'}</tbody></table></div>${moreBtn('dbl', log.length, 8)}`;
+  }
+  const range = `<div class="tabs" style="margin:0">${[14, 30, 90].map((n) => `<button class="${dobiDays === n ? 'on' : ''}" onclick="dobiDays=${n};dobiLoad()">${n} days</button>`).join('')}</div>`;
+  m.innerHTML = `<div class="top"><h1>hayso’s guide</h1>${range}<span class="small">From Dobi · <a href="#" onclick="event.preventDefault();dobiTabOpen()">open Dobi’s own page</a></span><button class="btn ghost" onclick="dobiLoad()" style="padding:8px 16px">Refresh</button></div>` + tabs + body;
 }
 
 // ---------- views ----------
@@ -429,29 +511,54 @@ function head(title, sub) {
 }
 function kpi(label, v, s) { return `<div class="kpi glass"><div class="small">${label}</div><div class="v">${v}</div><div class="s">${s ?? ''}</div></div>`; }
 
-function render() {
+function renderView() {
   const o = data.o, m = $('#main');
   if (view === 'dobi') return dobiOpen();
   if (view === 'overview') return data.ins ? insRender(m) : overviewBasic(m, o, data.insErr ? '<div class="panel glass" style="margin:0 0 14px">The new insights aren’t switched on yet. The database update needs applying.</div>' : '');
   if (view === 'users') {
-    const q = userQ.toLowerCase(), wk = Date.now() - 7 * 864e5;
-    const row = (u) => `<tr><td><b>${u.email ? esc(u.email) : 'Guest'}</b><div class="small">${short(u.id)}${u.anonymous ? ' · not signed up yet' : ''}</div></td>
-        <td>${when(u.joined)}</td><td>${ago(u.last_active)}</td><td>${fmt(u.actions_7d)}</td><td>${fmt(u.actions_total)}</td>
-        <td>${u.onboarded ? 'Yes' : 'No'}</td><td><span class="chip">${PLAN[u.subscription] || u.subscription}</span></td><td>${u.clinic ? 'Yes' : '–'}</td></tr>`;
-    const table = (list, k) => `<div class="wide"><table><thead><tr><th>User</th><th>Joined</th><th>Last active</th><th>Logs this week</th><th>All logs</th><th>Set up</th><th>Plan</th><th>Clinic</th></tr></thead><tbody>
-      ${list.slice(0, k ? (showN[k] || 5) : 999).map(row).join('') || '<tr><td colspan="8" class="empty">No one here</td></tr>'}</tbody></table></div>${k ? moreBtn(k, list.length) : ''}`;
-    const search = `<input class="field" placeholder="Search by email or user ID" value="${esc(userQ)}" oninput="userQ=this.value;render();this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="max-width:360px">`;
+    // 27 Dec: tabs, not one long scroll. First tab is pictures, built from the same real accounts as the lists.
+    const q = userQ.toLowerCase(), now = Date.now(), DAY = 864e5, wk = now - 7 * DAY;
+    const U = data.users, nm = (u) => (u.email ? u.email : 'Guest ' + short(u.id));
+    const maxL = Math.max(1, ...U.map((u) => u.actions_7d || 0));
+    const row = (u) => `<tr class="click" onclick="journeyPop('${u.id}')"><td><b>${u.email ? esc(u.email) : 'Guest'}</b><div class="small">${short(u.id)}${u.anonymous ? ' · no account yet' : ''}</div></td>
+        <td>${when(u.joined)}</td><td>${ago(u.last_active)}</td>
+        <td><div class="mini"><span>${fmt(u.actions_7d)}</span><div class="hb2-t"><i style="width:${u.actions_7d ? Math.max(4, (u.actions_7d / maxL) * 100) : 0}%"></i></div></div></td>
+        <td>${fmt(u.actions_total)}</td><td>${u.onboarded ? 'Yes' : 'No'}</td></tr>`;
+    const table = (list, k) => `<div class="wide"><table><thead><tr><th>Person</th><th>Joined</th><th>Last used</th><th>Logs this week</th><th>All logs</th><th>Finished set-up</th></tr></thead><tbody>
+      ${list.slice(0, k ? (showN[k] || 8) : 30).map(row).join('') || '<tr><td colspan="6" class="empty">No one here</td></tr>'}</tbody></table></div>${k ? moreBtn(k, list.length, 8) : ''}`;
+    const search = `<input class="field" id="uq" placeholder="Search by email or user ID" value="${esc(userQ)}" oninput="userQ=this.value;render();const f=document.getElementById('uq');f.focus();f.setSelectionRange(f.value.length,f.value.length)" style="width:300px;padding:11px 14px">`;
+    const top = (sub) => `<div class="top"><h1>Users</h1><span class="small">${sub}</span>${search}<button class="btn ghost" onclick="load()" style="padding:8px 16px">Refresh</button></div>`;
     if (q) {
-      const hits = data.users.filter((u) => (u.email || '').toLowerCase().includes(q) || u.id.startsWith(q));
-      m.innerHTML = head('Users', `${fmt(hits.length)} found`) + search + `<div class="panel glass">${table(hits)}</div>`;
+      const hits = U.filter((u) => (u.email || '').toLowerCase().includes(q) || u.id.startsWith(q));
+      m.innerHTML = top(`${fmt(hits.length)} found`) + table(hits);
     } else {
-      const active = data.users.filter((u) => u.last_active && new Date(u.last_active) > wk);
-      const quiet = data.users.filter((u) => !active.includes(u) && (u.actions_total > 0 || u.onboarded));
-      const never = data.users.filter((u) => !active.includes(u) && !quiet.includes(u));
-      m.innerHTML = head('Users', `${fmt(data.users.length)} accounts`) + search +
-        fold('u-active', 'var(--good)', 'Active this week', 'Logged something in the last 7 days', fmt(active.length), '', table(active, 'u-active')) +
-        fold('u-quiet', 'var(--warn)', 'Set up, gone quiet', 'Used it before, nothing this week', fmt(quiet.length), '', table(quiet, 'u-quiet')) +
-        fold('u-never', 'var(--faint)', 'Never used', 'Opened the app, never logged', fmt(never.length), '', table(never, 'u-never'));
+      const active = U.filter((u) => u.last_active && new Date(u.last_active) > wk);
+      const quiet = U.filter((u) => !active.includes(u) && (u.actions_total > 0 || u.onboarded));
+      const never = U.filter((u) => !active.includes(u) && !quiet.includes(u));
+      const tabs = ptabs('uTab', [['glance', 'At a glance'], ['active', 'Active this week', active.length], ['quiet', 'Gone quiet', quiet.length], ['never', 'Never used', never.length]], uTab);
+      let body = '';
+      if (uTab === 'active') body = `<div class="small tabsub">Logged something in the last 7 days. Click anyone to see their path through the app.</div>` + table(active, 'u-active');
+      else if (uTab === 'quiet') body = `<div class="small tabsub">Used it before, nothing this week.</div>` + table(quiet, 'u-quiet');
+      else if (uTab === 'never') body = `<div class="small tabsub">Opened the app, never logged anything.</div>` + table(never, 'u-never');
+      else {
+        const weeks = Array.from({ length: 8 }, (_, i) => { const a = now - (8 - i) * 7 * DAY, b = a + 7 * DAY; return [new Date(a).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), U.filter((u) => u.joined && new Date(u.joined) >= a && new Date(u.joined) < b).length]; });
+        const age = (u) => (u.last_active ? (now - new Date(u.last_active)) / DAY : Infinity);
+        const used = [['Today', U.filter((u) => age(u) < 1).length], ['This week', U.filter((u) => age(u) >= 1 && age(u) < 7).length], ['This month', U.filter((u) => age(u) >= 7 && age(u) < 30).length], ['Longer ago', U.filter((u) => age(u) >= 30 && age(u) < Infinity).length], ['Never', U.filter((u) => age(u) === Infinity).length]];
+        const apple = U.filter((u) => !u.anonymous && /privaterelay\.appleid\.com$/i.test(u.email || '')).length, guest = U.filter((u) => u.anonymous || !u.email).length;
+        const kinds = [['Email', U.length - apple - guest], ['Apple sign-in', apple], ['Guest', guest]];
+        const topL = [...U].filter((u) => u.actions_7d > 0).sort((a, b) => b.actions_7d - a.actions_7d).slice(0, 5);
+        const setup = U.filter((u) => u.onboarded).length, logged = U.filter((u) => u.actions_total > 0).length;
+        body = `<div class="kpis">${kpi('Accounts', fmt(U.length), 'everyone, guests included')}${kpi('Active this week', fmt(active.length), `${pct(active.length, U.length)}% of everyone`)}
+            ${kpi('Finished set-up', fmt(setup), `${pct(setup, U.length)}% of everyone`)}${kpi('Logged at least once', fmt(logged), `${pct(logged, U.length)}% of everyone`)}</div>
+          <div class="panel glass"><h2>Where everyone is now</h2>${segbar([['Active this week', active.length, 'var(--good)', "uTab='active';render()"], ['Gone quiet', quiet.length, 'var(--orange)', "uTab='quiet';render()"], ['Never used', never.length, 'rgba(255,255,255,.32)', "uTab='never';render()"]])}</div>
+          <div class="grid3">
+            <div class="panel glass"><h2>New accounts, by week</h2>${vbars(weeks, 'new that week')}</div>
+            <div class="panel glass"><h2>Last used the app</h2>${hbars(used.map(([l, n]) => [l, n, ` · ${pct(n, U.length)}%`]))}</div>
+            <div class="panel glass"><h2>How they joined</h2>${hbars(kinds.map(([l, n]) => [l, n, ` · ${pct(n, U.length)}%`]))}
+              <h2 style="margin-top:22px">Most logs this week</h2>${topL.length ? topL.map((u) => `<div class="hb2 click" onclick="journeyPop('${u.id}')" data-tip="Click to see their path"><div class="hb2-l">${esc(nm(u))}</div><div class="hb2-t"><i style="width:${Math.max(3, (u.actions_7d / maxL) * 100)}%"></i></div><div class="hb2-v">${fmt(u.actions_7d)}</div></div>`).join('') : '<div class="small">No logs this week</div>'}</div>
+          </div>`;
+      }
+      m.innerHTML = top(`${fmt(U.length)} accounts`) + tabs + body;
     }
   }
   if (view === 'subs') {
@@ -464,37 +571,54 @@ function render() {
       </tbody></table></div>`;
   }
   if (view === 'feedback') {
-    const all = data.fb.filter((x) => (!hideNoise || !noise(x)) && (!betaOnly || x.beta) && (!fbWho || x.user_id === fbWho));
-    const list = all.filter((x) => fbFilter === 'all' || x.status === fbFilter);
-    // who's sending feedback: one row per person, with a name and a beta-patient tick
+    // 27 Dec: tabs. At a glance (pictures), then one flat list per status, then the people.
+    if (['new', 'in_progress', 'fixed', 'all'].includes(fbTab)) fbFilter = fbTab;
+    const base = data.fb.filter((x) => (!hideNoise || !noise(x)) && (!betaOnly || x.beta) && (!fbWho || x.user_id === fbWho));
+    const count = (s) => base.filter((x) => x.status === s).length;
+    const groups = [...TOPICS, ['other', 'Everything else', 'linear-gradient(135deg,#E6E3DD,#C9C4BC)']];
     const people = Object.values(data.fb.filter((x) => !noise(x)).reduce((acc, x) => {
       const k = x.user_id || 'none';
       acc[k] = acc[k] || { id: x.user_id, user_id: x.user_id, n: 0, last: x.created_at, label: x.label, email: x.email, beta: x.beta, first_name: x.first_name, guest: x.guest, platform: x.platform, app_version: x.app_version };
       acc[k].n++; if (x.created_at > acc[k].last) acc[k].last = x.created_at; return acc;
     }, {})).sort((a, b) => b.last.localeCompare(a.last));
-    const count = (s) => all.filter((x) => x.status === s).length;
-    const todo = list.filter((x) => !x.ai && !noise(x)).length;
-    const groups = [...TOPICS, ['other', 'Everything else', 'linear-gradient(135deg,#E6E3DD,#C9C4BC)']];
-    m.innerHTML = head('Feedback', 'Who sent what, when and where. From the Test button and from hayso in the app') + `
-      ${fold('fb-people', '', 'People giving feedback', 'Name testers and tick beta patients', fmt(people.length), '', `<div class="wide"><table><thead><tr><th>Person</th><th>Name them</th><th>Beta patient</th><th>Feedback</th><th>Last sent</th><th></th></tr></thead><tbody>
-        ${people.map((p) => `<tr><td><a href="#" onclick="event.preventDefault();journeyPop('${p.id}')" style="color:inherit;font-weight:600">${esc(who(p))}</a><div class="small">${esc(whoSub(p))}</div></td>
+    const tabs = ptabs('fbTab', [['glance', 'At a glance'], ['new', 'New', count('new')], ['in_progress', 'In progress', count('in_progress')], ['fixed', 'Fixed', count('fixed')], ['all', 'All', base.length], ['people', 'People', people.length]], fbTab);
+    let body = '';
+    if (fbTab === 'glance') {
+      const DAY = 864e5, now = Date.now(), dk = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+      const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now - (13 - i) * DAY), k = dk(d); return [String(d.getDate()), base.filter((x) => dk(x.created_at) === k).length]; });
+      const byTopic = groups.map(([k, title]) => [title, base.filter((x) => topicOf(x) === k).length, k]).filter((r) => r[1]).sort((a, b) => b[1] - a[1]);
+      const bugs = base.filter((x) => x.type === 'bug').length;
+      const ph = {}; base.forEach((x) => { const k = (x.platform === 'ios' ? 'iPhone' : x.platform === 'android' ? 'Android' : 'Unknown phone') + (x.app_version ? ' · v' + x.app_version : ''); ph[k] = (ph[k] || 0) + 1; });
+      body = `<div class="kpis">${kpi('New', fmt(count('new')), 'waiting for you')}${kpi('In progress', fmt(count('in_progress')), 'being worked on')}${kpi('Fixed', fmt(count('fixed')), `${pct(count('fixed'), base.length)}% of everything sent`)}${kpi('People', fmt(people.length), 'have sent feedback')}</div>
+        <div class="panel glass"><h2>Where it all stands</h2>${segbar([['New', count('new'), 'var(--pink)', "fbTab='new';render()"], ['In progress', count('in_progress'), 'var(--orange)', "fbTab='in_progress';render()"], ['Fixed', count('fixed'), 'var(--good)', "fbTab='fixed';render()"]])}</div>
+        <div class="grid3">
+          <div class="panel glass"><h2>What it is about</h2>${byTopic.map((r) => `<div class="hb2 click" onclick="fbTopic='${r[2]}';fbTab='all';render()" data-tip="Click to read these"><div class="hb2-l">${esc(r[0])}</div><div class="hb2-t"><i style="width:${Math.max(3, (r[1] / byTopic[0][1]) * 100)}%"></i></div><div class="hb2-v">${fmt(r[1])}</div></div>`).join('') || '<div class="small">Nothing yet</div>'}</div>
+          <div class="panel glass"><h2>Sent each day, last 14 days</h2>${vbars(days, 'sent')}</div>
+          <div class="panel glass"><h2>Bugs and ideas</h2>${segbar([['Bugs', bugs, 'var(--pink)'], ['Ideas', base.length - bugs, 'var(--blue)']])}
+            <h2 style="margin-top:22px">Phone and version</h2>${hbars(Object.entries(ph).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([l, n]) => [l, n]))}</div>
+        </div>`;
+    } else if (fbTab === 'people') {
+      body = `<div class="small tabsub">Name testers and mark beta patients. Click a name to see their path through the app.</div><div class="wide"><table><thead><tr><th>Person</th><th>Name them</th><th>Beta patient</th><th>Feedback</th><th>Last sent</th><th></th></tr></thead><tbody>
+        ${people.slice(0, showN['fb-people'] || 8).map((p) => `<tr><td><a href="#" onclick="event.preventDefault();journeyPop('${p.id}')" style="color:inherit;font-weight:600">${esc(who(p))}</a><div class="small">${esc(whoSub(p))}</div></td>
           <td><input value="${esc(p.label || '')}" placeholder="eg Sam, or Priya (on treatment)" style="width:100%;min-width:160px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);font:inherit;font-size:13px" onchange="setLabel('${p.id}', this.value)"></td>
           <td><input type="checkbox" ${p.beta ? 'checked' : ''} onchange="setBeta('${p.id}', this.checked)"></td>
           <td>${fmt(p.n)}</td><td>${ago(p.last)}</td>
-          <td><button class="btn ghost" style="padding:5px 12px;font-size:12px" onclick="fbWho=fbWho==='${p.id}'?null:'${p.id}';render()">${fbWho === p.id ? 'Show everyone' : 'Only theirs'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No feedback yet</td></tr>'}
-        </tbody></table>
-        <div class="small" style="margin-top:8px">Names come from the app (the first name they typed), then their email. Guests with neither show their account code: give them a name here. Tick "Beta patient" for people actually on treatment. Click a name to see their path through the app.</div></div>`)}
-      <div class="tabs" style="margin-top:18px">${[['new', 'New'], ['in_progress', 'In progress'], ['fixed', 'Fixed'], ['all', 'All']].map(([k, l]) =>
-        `<button class="${fbFilter === k ? 'on' : ''}" onclick="fbFilter='${k}';render()">${l} ${k === 'all' ? all.length : count(k)}</button>`).join('')}
-        ${todo ? `<button class="on" style="background:linear-gradient(135deg,var(--blue),var(--lilac) 55%,var(--pink));border:0" onclick="analyseAll()">✦ Analyse ${todo} with AI</button>` : ''}
-        ${fbFilter !== 'fixed' && list.some((x) => x.status !== 'fixed') ? `<button onclick="fixAll()">Mark these ${list.filter((x) => x.status !== 'fixed').length} as fixed</button>` : ''}
-        <label class="small row" style="margin-left:auto"><input type="checkbox" ${betaOnly ? 'checked' : ''} onchange="betaOnly=this.checked;render()"> Beta patients only</label>
-        <label class="small row"><input type="checkbox" ${hideNoise ? 'checked' : ''} onchange="hideNoise=this.checked;render()"> Hide test taps</label></div>
-      ${groups.map(([k, title, dot]) => { const items = list.filter((x) => topicOf(x) === k); if (!items.length) return '';
-        const nNew = items.filter((x) => x.status === 'new').length;
-        return fold('fb-' + k, dot, title, `Last sent ${ago(items[0].created_at)}`, fmt(items.length), fbFilter !== 'new' && nNew ? `<span class="newn">${nNew} new</span>` : '',
-          items.slice(0, showN['fb-' + k] || 5).map(fbItem).join('') + moreBtn('fb-' + k, items.length)); }).join('')
-        || '<div class="panel glass empty">Nothing here</div>'}`;
+          <td><button class="btn ghost" style="padding:5px 12px;font-size:12px" onclick="fbWho='${p.id}';fbTab='all';render()">Read theirs</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No feedback yet</td></tr>'}
+        </tbody></table></div>${moreBtn('fb-people', people.length, 8)}`;
+    } else {
+      const inStatus = base.filter((x) => fbFilter === 'all' || x.status === fbFilter);
+      const list = inStatus.filter((x) => !fbTopic || topicOf(x) === fbTopic);
+      const todo = list.filter((x) => !x.ai && !noise(x)).length, open = list.filter((x) => x.status !== 'fixed').length;
+      const tops = groups.map(([k, title]) => [k, title, inStatus.filter((x) => topicOf(x) === k).length]).filter((r) => r[2]);
+      body = `<div class="tabs sub">${[['', 'Every topic', inStatus.length], ...tops].map(([k, l, n]) => `<button class="${fbTopic === k ? 'on' : ''}" onclick="fbTopic='${k}';render()">${l} <span>${n}</span></button>`).join('')}</div>
+        <div class="row tools">${fbWho ? `<button class="btn ghost" onclick="fbWho=null;render()">Showing one person. Show everyone</button>` : ''}
+          ${todo ? `<button class="btn ghost" onclick="analyseAll()">✦ Analyse ${todo} with AI</button>` : ''}
+          ${open ? `<button class="btn ghost" onclick="fixAll()">Mark these ${open} as fixed</button>` : ''}
+          <label class="small row" style="margin-left:auto"><input type="checkbox" ${betaOnly ? 'checked' : ''} onchange="betaOnly=this.checked;render()"> Beta patients only</label>
+          <label class="small row"><input type="checkbox" ${hideNoise ? 'checked' : ''} onchange="hideNoise=this.checked;render()"> Hide test taps</label></div>
+        ${list.slice(0, showN['fbl'] || 6).map(fbItem).join('') || '<div class="empty">Nothing here</div>'}${moreBtn('fbl', list.length, 6)}`;
+    }
+    m.innerHTML = head('Feedback', 'From the Test button and from hayso in the app') + tabs + body;
   }
   if (view === 'errors') {
     m.innerHTML = head('App errors', 'Real code errors from phones, last 30 days, grouped') + `
@@ -511,10 +635,10 @@ function render() {
     m.innerHTML = head('Usage', 'From people with Help improve Hayso on') + `
       <div class="kpis">${kpi('People tracked', fmt(u.tracked_users_7d), 'this week')}${kpi('Screen views', fmt(days.slice(-7).reduce((a, d) => a + d.screens, 0)), 'this week')}
         ${kpi('App errors', fmt(u.errors_7d), 'this week')}${kpi('Feedback via hayso', fmt(data.fb.filter((x) => x.source === 'hayso').length), 'all time')}</div>
-      <div class="panel glass"><h2>Screen views, last 14 days</h2>
+      <div class="panel glass" data-tab="Views by day"><h2>Screen views, last 14 days</h2>
         <div class="chart">${days.map((d) => `<div class="bar" title="${d.day}: ${d.screens} views, ${d.errors} errors"><div class="b" style="height:${(d.screens / max) * 130}px"></div><div class="b2" style="height:${Math.min(130, d.errors * 8)}px"></div><span>${new Date(d.day).getDate()}</span></div>`).join('')}</div>
         <div class="legend"><span><i style="background:var(--lilac)"></i>Screen views</span><span><i style="background:var(--pink)"></i>Errors</span></div></div>
-      <div class="grid2"><div class="panel glass wide"><h2>Top screens (7 days)</h2><table><thead><tr><th>Screen</th><th>Views</th><th>People</th></tr></thead><tbody>
+      <div class="grid2" data-tab="Top screens and actions"><div class="panel glass wide"><h2>Top screens (7 days)</h2><table><thead><tr><th>Screen</th><th>Views</th><th>People</th></tr></thead><tbody>
         ${(u.screens || []).map((r) => `<tr><td>${esc(r.name)}</td><td>${fmt(r.views)}</td><td>${fmt(r.users)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No data yet</td></tr>'}</tbody></table></div>
       <div class="panel glass wide"><h2>Top actions (7 days)</h2><table><thead><tr><th>Action</th><th>Times</th><th>People</th></tr></thead><tbody>
         ${(u.actions || []).map((r) => `<tr><td>${esc(r.name)}</td><td>${fmt(r.times)}</td><td>${fmt(r.users)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No data yet</td></tr>'}</tbody></table></div></div>`;
@@ -522,23 +646,87 @@ function render() {
   if (view === 'library') return libRender(m);
   if (view === 'health') return hRender(m);
   if (view === 'chats') {
-    // grouped like feedback: questions hayso turned away first, then by topic. One line each, tap to read the reply.
+    // 27 Dec: tabs. At a glance (pictures), the ones hayso turned away, then every question with a topic filter.
     const names = {}; data.fb.forEach((x) => { if (x.label) names[x.user_id] = x.label; });
     const person = (id) => names[id] || 'user ' + short(id);
-    const groups = [['blocked', 'Questions hayso turned away', 'var(--warn)', 'Medicine, symptoms or urgent. Worth a look'], ...TOPICS.map((t) => [t[0], t[1], t[2], '']), ['other', 'Everything else', 'linear-gradient(135deg,#E6E3DD,#C9C4BC)', '']];
-    const keyOf = (c) => c.route && c.route !== 'allowed' ? 'blocked' : topicOf({ text: c.message });
-    const item = (c, i) => { const k = 'c-' + (c.id ?? c.created_at + i), on = !openSet.has(k);
-      return `<div class="fbi${on ? ' open' : ''}"><div class="fbi-h" onclick="tog('${k}')">
+    const C = data.chats, blocked = C.filter((c) => c.route && c.route !== 'allowed');
+    const tk = (c) => topicOf({ text: c.message });
+    const groups = [...TOPICS.map((t) => [t[0], t[1]]), ['other', 'Everything else']];
+    const item = (c) => `<div class="fbi open"><div class="fbi-h" style="cursor:default">
         ${c.route && c.route !== 'allowed' ? `<span class="chip">${esc(c.route)}</span>` : ''}<span class="txt">${esc(c.message)}</span>
-        <span class="small" style="white-space:nowrap">${esc(person(c.user_id))} · ${when(c.created_at)}</span>${chev}</div>
-        ${on ? `<div class="fbi-b"><div class="a" style="margin-top:0">hayso: ${esc(c.reply || '(no reply)')}</div></div>` : ''}</div>`; };
-    m.innerHTML = head('hayso chats', `${fmt(data.chats.length)} questions, newest first`) +
-      (groups.map(([k, title, dot, sub]) => { const list = data.chats.filter((c) => keyOf(c) === k); if (!list.length) return '';
-        return fold('ch-' + k, dot, title, sub || `Last asked ${ago(list[0].created_at)}`, fmt(list.length), '',
-          list.slice(0, showN['ch-' + k] || 5).map(item).join('') + moreBtn('ch-' + k, list.length)); }).join('')
-      || '<div class="panel glass empty">No chats yet</div>');
+        <span class="small" style="white-space:nowrap">${esc(person(c.user_id))} · ${when(c.created_at)}</span></div>
+        <div class="fbi-b"><div class="a" style="margin-top:0">hayso: ${esc(c.reply || '(no reply)')}</div></div></div>`;
+    const tabs = ptabs('chTab', [['glance', 'At a glance'], ['blocked', 'Turned away', blocked.length], ['all', 'Every question', C.length]], chTab);
+    let body = '';
+    if (chTab === 'glance') {
+      const DAY = 864e5, now = Date.now(), dk = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+      const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now - (13 - i) * DAY), k = dk(d); return [String(d.getDate()), C.filter((c) => dk(c.created_at) === k).length]; });
+      const byTopic = groups.map(([k, title]) => [title, C.filter((c) => tk(c) === k).length, k]).filter((r) => r[1]).sort((a, b) => b[1] - a[1]);
+      const askers = {}; C.forEach((c) => { askers[c.user_id] = (askers[c.user_id] || 0) + 1; });
+      const topA = Object.entries(askers).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const wkN = C.filter((c) => now - new Date(c.created_at) < 7 * DAY).length;
+      body = `<div class="kpis">${kpi('Questions', fmt(C.length), 'in the list below')}${kpi('This week', fmt(wkN), 'last 7 days')}${kpi('People asking', fmt(Object.keys(askers).length), 'different people')}${kpi('Turned away', fmt(blocked.length), 'medicine, symptoms or urgent')}</div>
+        <div class="panel glass"><h2>Answered or turned away</h2>${segbar([['Answered', C.length - blocked.length, 'var(--good)', "chTab='all';render()"], ['Turned away', blocked.length, 'var(--orange)', "chTab='blocked';render()"]])}</div>
+        <div class="grid3">
+          <div class="panel glass"><h2>What people ask about</h2>${byTopic.map((r) => `<div class="hb2 click" onclick="chTopic='${r[2]}';chTab='all';render()" data-tip="Click to read these"><div class="hb2-l">${esc(r[0])}</div><div class="hb2-t"><i style="width:${Math.max(3, (r[1] / byTopic[0][1]) * 100)}%"></i></div><div class="hb2-v">${fmt(r[1])}</div></div>`).join('') || '<div class="small">No chats yet</div>'}</div>
+          <div class="panel glass"><h2>Questions each day, last 14 days</h2>${vbars(days, 'asked')}</div>
+          <div class="panel glass"><h2>Who asks the most</h2>${topA.length ? topA.map(([id, n]) => `<div class="hb2 click" onclick="journeyPop('${id}')" data-tip="Click to see their path"><div class="hb2-l">${esc(person(id))}</div><div class="hb2-t"><i style="width:${Math.max(3, (n / topA[0][1]) * 100)}%"></i></div><div class="hb2-v">${fmt(n)}</div></div>`).join('') : '<div class="small">No chats yet</div>'}</div>
+        </div>`;
+    } else {
+      const src = chTab === 'blocked' ? blocked : C, list = src.filter((c) => !chTopic || tk(c) === chTopic);
+      const tops = groups.map(([k, title]) => [k, title, src.filter((c) => tk(c) === k).length]).filter((r) => r[2]);
+      body = `<div class="tabs sub">${[['', 'Every topic', src.length], ...tops].map(([k, l, n]) => `<button class="${chTopic === k ? 'on' : ''}" onclick="chTopic='${k}';render()">${l} <span>${n}</span></button>`).join('')}</div>
+        ${chTab === 'blocked' ? '<div class="small tabsub">Questions about medicine, symptoms or something urgent. hayso pointed them to the right person. Worth a look.</div>' : ''}
+        ${list.slice(0, showN['chl'] || 5).map(item).join('') || '<div class="empty">Nothing here</div>'}${moreBtn('chl', list.length, 5)}`;
+    }
+    m.innerHTML = head('hayso chats', `${fmt(C.length)} questions, newest first`) + tabs + body;
   }
 }
+// ---------- page tabs and pictures (27 Dec): one screen per tab, no long scroll ----------
+let uTab = 'glance', fbTab = 'glance', fbTopic = '', chTab = 'glance', chTopic = '';
+const tabSel = {};
+const ptabs = (v, tabs, sel) => `<div class="tabs ptabs">${tabs.map(([k, l, n]) => `<button class="${sel === k ? 'on' : ''}" onclick="${v}='${k}';render()">${l}${n != null ? ` <span>${fmt(n)}</span>` : ''}</button>`).join('')}</div>`;
+// one bar split into parts, with the numbers under it. parts: [label, n, colour, onclick]
+function segbar(parts) {
+  const tot = Math.max(1, parts.reduce((a, p) => a + p[1], 0));
+  return `<div class="seg">${parts.map((p) => (p[1] ? `<i class="${p[3] ? 'click' : ''}" ${p[3] ? `onclick="${p[3]}"` : ''} data-tip="${esc(p[0])}: ${fmt(p[1])} · ${pct(p[1], tot)}%" style="flex:${p[1]};background:${p[2]}"></i>` : '')).join('')}</div>
+    <div class="segl">${parts.map((p) => `<div class="${p[3] ? 'click' : ''}" ${p[3] ? `onclick="${p[3]}"` : ''}><b>${fmt(p[1])}</b><span><i style="background:${p[2]}"></i>${esc(p[0])} · ${pct(p[1], tot)}%</span></div>`).join('')}</div>`;
+}
+// upright bars. rows: [label, n]
+function vbars(rows, word) {
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  return `<div class="chart">${rows.map((r) => `<div class="bar" data-tip="${esc(r[0])}: ${fmt(r[1])} ${word}"><div class="b" style="height:${r[1] ? Math.max(4, (r[1] / max) * 130) : 0}px"></div><span>${esc(r[0])}</span></div>`).join('')}</div>`;
+}
+// Pages built from sections (Overview, App health, Research library, Usage) get a tab per section.
+const TABCFG = { overview: { merge: [[0, 2], [1], [3], [4], [5], [6], [7], [8]], names: ['People', 'How they use it', 'Paths', 'Most active', 'Drop-off', 'Coming back', 'Phones', 'Feedback'] }, health: { lead: 'Now' } };
+function tabify() {
+  const m = $('#main'); if (!m || m.querySelector(':scope > .ptabs')) return;
+  const kids = [...m.children], isStart = (el) => el.matches('.sec,.fold,[data-tab]'), first = kids.findIndex(isStart);
+  if (first < 0) return;
+  const cfg = TABCFG[view] || {};
+  let lead = kids.slice(0, first).filter((el) => !el.classList.contains('top')), groups = [];
+  kids.slice(first).forEach((el) => {
+    if (isStart(el)) groups.push({ label: el.dataset.tab || (el.querySelector(':scope > h2, .fold-h .t') || {}).textContent || '', count: (el.querySelector('.fold-h .cnt') || {}).textContent, els: [el] });
+    else groups[groups.length - 1].els.push(el);
+  });
+  let before = kids[first];
+  if (cfg.lead && lead.length) { groups.unshift({ label: cfg.lead, els: lead }); before = lead[0]; }
+  if (cfg.merge && groups.length === cfg.merge.flat().length) groups = cfg.merge.map((ix, i) => ({ label: cfg.names[i], els: ix.flatMap((j) => groups[j].els) }));
+  if (groups.length < 2) return;
+  const sel = Math.min(tabSel[view] || 0, groups.length - 1), bar = document.createElement('div');
+  bar.className = 'tabs ptabs';
+  bar.innerHTML = groups.map((g, i) => `<button class="${i === sel ? 'on' : ''}" onclick="tabSel[view]=${i};render()">${esc(g.label)}${g.count ? ` <span>${esc(g.count)}</span>` : ''}</button>`).join('');
+  m.insertBefore(bar, before);
+  groups.forEach((g, i) => g.els.forEach((el, j) => {
+    if (i !== sel) { el.style.display = 'none'; return; }
+    el.classList.add('intab');
+    const sub = el.matches('.fold') && el.querySelector('.fold-h .sub'), fb = el.querySelector('.fold-b');
+    if (sub && fb) fb.insertAdjacentHTML('afterbegin', `<div class="small tabsub">${esc(sub.textContent)}</div>`);
+    const h = el.matches('.sec') && el.querySelector(':scope > h2');
+    if (h && j === 0 && h.textContent === g.label) h.style.display = 'none';
+  }));
+}
+function render() { renderView(); tabify(); }
 function overviewBasic(m, o, note) {
     const days = o.daily || [], max = Math.max(1, ...days.map((d) => d.active), ...days.map((d) => d.signups));
     const realFb = data.fb.filter((x) => !noise(x));
@@ -875,7 +1063,7 @@ function hRender(m) {
 
 // one feedback item: a single line, tap to open the detail and AI help
 function fbItem(x) {
-  const on = !openSet.has('i-' + x.id);
+  const on = openSet.has('i-' + x.id);
   return `<div class="fbi${on ? ' open' : ''}"><div class="fbi-h" onclick="tog('i-${x.id}')">
       <button class="tick${x.status === 'fixed' ? ' done' : ''}" title="${x.status === 'fixed' ? 'Fixed. Click to reopen' : 'Mark as fixed'}" aria-label="${x.status === 'fixed' ? 'Reopen' : 'Mark as fixed'}" onclick="event.stopPropagation();quickFix('${x.id}')">${x.status === 'fixed' ? 'Fixed' : 'Mark fixed'}</button>
       <span class="chip ${x.type}">${x.type === 'bug' ? 'Bug' : 'Idea'}</span><span class="txt">${esc(x.text)}</span>
@@ -922,7 +1110,7 @@ async function analyse(id) {
   render();
 }
 async function analyseAll() {
-  const list = data.fb.filter((x) => !x.ai && !noise(x) && (fbFilter === 'all' || x.status === fbFilter));
+  const list = data.fb.filter((x) => !x.ai && !noise(x) && (!betaOnly || x.beta) && (!fbWho || x.user_id === fbWho) && (fbFilter === 'all' || x.status === fbFilter) && (!fbTopic || topicOf(x) === fbTopic));
   for (const x of list) await analyse(x.id);
 }
 async function analyseError(i) {
@@ -1114,7 +1302,7 @@ async function quickFix(id) {
   if ($('#pop').classList.contains('on') && popStack.length) { /* keep pop-outs as they are */ }
 }
 async function fixAll() {
-  const all = data.fb.filter((x) => (!hideNoise || !noise(x)) && (!betaOnly || x.beta) && (!fbWho || x.user_id === fbWho) && (fbFilter === 'all' || x.status === fbFilter) && x.status !== 'fixed');
+  const all = data.fb.filter((x) => (!hideNoise || !noise(x)) && (!betaOnly || x.beta) && (!fbWho || x.user_id === fbWho) && (fbFilter === 'all' || x.status === fbFilter) && (!fbTopic || topicOf(x) === fbTopic) && x.status !== 'fixed');
   if (!all.length || !confirm(`Mark ${all.length} feedback as fixed?`)) return;
   for (const x of all) { const { error } = await SB.rpc('admin_set_feedback_status', { feedback_id: x.id, new_status: 'fixed' }); if (!error) x.status = 'fixed'; }
   const n = data.fb.filter((x) => x.status === 'new' && !noise(x)).length; $('#fbN').textContent = n; $('#fbN').style.display = n ? 'inline-block' : 'none';
