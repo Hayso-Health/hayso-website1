@@ -7,7 +7,7 @@
 <title>Hayso Admin</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,200..800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 /* Hayso app management dashboard (15 Nov 2026). Owner-only. Same look as the website and clinic dashboard. */
@@ -81,7 +81,7 @@ tr:last-child td{border-bottom:0}
 .a{margin-top:6px;color:var(--muted);font-size:14px;white-space:pre-wrap}
 .empty{padding:30px;text-align:center;color:var(--muted)}
 .row{display:flex;gap:10px;align-items:center}
-/* fold-out cards (17 Nov): groups start closed, tap to open, 5 rows then Show more */
+/* fold-out cards (17 Nov): 5 rows then Show more. From 27 Dec they start open */
 .fold{padding:0;margin-top:12px;overflow:hidden}
 .fold-h{display:flex;align-items:center;gap:14px;width:100%;padding:18px 22px;border:0;background:none;cursor:pointer;text-align:left}
 .fold-h:hover{background:rgba(255,255,255,.4)}
@@ -159,13 +159,90 @@ tr:last-child td{border-bottom:0}
 .who2{font-size:12px;color:var(--muted)}
 .pwwrap{position:relative}.pwshow{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--petrol);font-weight:600;font-size:14px;padding:8px 10px;cursor:pointer;border-radius:10px}
 </style>
+<style id="nd">
+/* 27 Dec 2026: Hayso dashboard in the new design system (Night). Lines, not boxes. No tiles, no pills. Frosted glass only on the side bar and pop-outs. */
+:root{--paper:#0A0C18;--ink:#FFFFFF;--petrol:#FFFFFF;--muted:rgba(255,255,255,.72);--faint:rgba(255,255,255,.5);--line:rgba(255,255,255,.16);--blue:#6F8DFF;--lilac:#9B6BF0;--pink:#F0679E;--orange:#F2A25A;--good:#7FD8B8;--warn:#F2A25A}
+body{background:#0A0C18!important;color:#fff;font-weight:300}
+body:before{content:'';position:fixed;inset:0;z-index:-1;background:#0A0C18 url('/admin/bg-night.jpg') center/cover no-repeat}
+h1,h2,h3{font-weight:400!important;letter-spacing:-.02em}
+.top h1{font-size:34px!important;font-weight:300!important}
+.glass{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.navg{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:22px 12px 8px}
+.nav{border-radius:0!important;background:transparent!important;color:var(--muted)!important;font-weight:300!important;font-size:16px!important;padding:10px 12px!important;border:0!important;border-left:2px solid transparent!important;box-shadow:none!important}
+.nav:hover{color:#fff!important}
+.nav.on{color:#fff!important;font-weight:400!important;border-left:2px solid var(--pink)!important;background:linear-gradient(90deg,rgba(240,103,158,.14),rgba(240,103,158,0))!important}
+.nav .n{border-radius:6px!important;background:rgba(255,255,255,.14)!important;color:#fff!important;font-weight:400!important}
+.side .foot,.side .foot a,.small{color:var(--muted)!important}
+a{color:#fff}
+/* numbers: a row divided by thin lines, never tiles */
+.kpis{gap:0!important;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:10px 0 6px!important}
+.kpi{padding:20px 22px 22px!important;border-left:1px solid var(--line)!important}
+.kpi:first-child{border-left:0!important;padding-left:0!important}
+.kpi .v{font-size:44px!important;font-weight:200!important;letter-spacing:-.03em;color:#fff!important}
+.kpi .s{color:var(--muted)!important}
+.sec{margin-top:44px!important}.sec h2{font-size:22px!important}
+.panel{padding:22px 0 26px!important;border-top:1px solid var(--line)!important;margin-top:0!important}
+.panel h2{font-size:18px!important;font-weight:400!important;color:#fff!important}
+.grid2,.grid2e{gap:0 56px!important}
+.hb2-t,.fn-t{background:rgba(255,255,255,.12)!important;border-radius:3px!important;height:6px!important}
+.hb2-t i,.fn-t i{border-radius:3px!important;background:linear-gradient(90deg,var(--orange),var(--pink) 45%,var(--lilac) 80%,var(--blue))!important}
+.hb2-l,.fn-l,.hb2-v,.fn-v{color:#fff!important}.hb2-v span,.fn-v span{color:var(--muted)!important}
+.bar .b,.stack i{border-radius:3px 3px 0 0!important}
+.bar span,.legend{color:var(--muted)!important}
+/* tabs: underlined words, not pills */
+.tabs{gap:22px!important;background:transparent!important;border:0!important;padding:0!important}
+.tabs button{background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;color:var(--muted)!important;padding:6px 0!important;font-weight:300!important;box-shadow:none!important}
+.tabs button.on{color:#fff!important;border-bottom-color:#fff!important;font-weight:400!important}
+.chip{border-radius:6px!important;background:transparent!important;border:1px solid var(--line)!important;color:#fff!important;font-weight:300!important}
+.chip.fixed{border-color:rgba(127,216,184,.6)!important;color:#BDEFDD!important}.chip.new{border-color:rgba(240,103,158,.7)!important;color:#FFC2DA!important}.chip.in_progress{border-color:rgba(242,162,90,.7)!important;color:#FFD9B5!important}
+.btn{border-radius:12px!important;background:#fff!important;color:#0E1513!important;font-weight:500!important;box-shadow:none!important;border:1px solid #fff!important}
+.btn.ghost{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}
+.field,select,textarea{background:transparent!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:12px!important;color:#fff!important;font-family:inherit;font-weight:300}
+.field::placeholder,textarea::placeholder{color:var(--faint)}
+table{border-collapse:collapse}th{color:var(--faint)!important;font-weight:400!important;border-bottom:1px solid var(--line)!important;background:transparent!important}td{border-bottom:1px solid var(--line)!important;color:#fff!important}
+.fb,.chat,.fbi,.prow,.path,.fold{border-color:var(--line)!important;background:transparent!important}
+.prow .av{border-radius:10px!important;background:rgba(255,255,255,.12)!important;color:#fff!important}
+.q,.a,.fb p,.empty{color:#fff!important}.a{color:var(--muted)!important}
+.htile{background:transparent!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important}
+#pop{background:rgba(6,8,18,.62)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;color:#fff}
+#pop .pin{background:rgba(18,20,40,.86)!important;backdrop-filter:blur(30px)!important;-webkit-backdrop-filter:blur(30px)!important;border:1px solid var(--line)!important;border-radius:20px!important}
+#pop .px{background:rgba(255,255,255,.12)!important;color:#fff!important;border-radius:10px!important}
+#tip{background:#fff!important;color:#0E1513!important;border-radius:10px!important}
+svg text{fill:rgba(255,255,255,.55)!important}
+.side.glass{background:rgba(12,14,30,.55)!important;backdrop-filter:blur(28px) saturate(1.3)!important;-webkit-backdrop-filter:blur(28px) saturate(1.3)!important;border-right:1px solid var(--line)!important;gap:0!important;}
+@media (min-width:901px){.side.glass{inset:0 auto 0 0!important;width:248px!important;padding:28px 18px!important;overflow:auto}main{margin-left:248px!important;padding:34px 44px 80px!important;max-width:1320px}}
+@media (max-width:900px){.kpi{border-left:0!important;padding:16px 12px 16px 0!important}.top{flex-wrap:wrap}.tabs{flex-wrap:wrap}.tabs button{white-space:nowrap}.fbi-h{flex-wrap:wrap}.fbi-h .txt{flex-basis:100%;order:5}.navg{display:none}.side.glass{border-right:0!important;border-bottom:1px solid var(--line)!important;margin:0!important;padding:12px 10px!important}}
+/* dark fixes for the parts built for the light look */
+.fold-h{color:#fff!important;padding:18px 0!important}.fold-h .t{font-weight:400!important}.fold-h .cnt{font-weight:200!important;font-size:28px!important}.fold-b{padding:0 0 14px!important}
+.fold{border-top:1px solid var(--line)!important;margin-top:0!important}
+.fold-h:hover,.hb2.click:hover,.path:hover,.prow:hover{background:rgba(255,255,255,.06)!important}
+.click:hover{box-shadow:none!important;transform:none!important}
+input,select,textarea{background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.3)!important}
+input::placeholder{color:var(--faint)!important}option{color:#111}
+input[type=checkbox]{accent-color:#9B6BF0;width:18px;height:18px}
+pre{background:rgba(255,255,255,.06)!important;color:#fff!important;border-color:var(--line)!important}
+.jpath .sc,.jpath .ac,.jpath .er,.newn{border-radius:6px!important;background:transparent!important;border:1px solid var(--line)!important;color:#fff!important;font-weight:300!important}
+.jpath .ac{border-color:rgba(155,107,240,.7)!important}.jpath .er{border-color:rgba(240,103,158,.8)!important}.newn{border-color:rgba(155,107,240,.8)!important}
+.tick{width:auto!important;height:auto!important;border-radius:8px!important;background:transparent!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important;font-size:12px!important;font-weight:400!important;padding:5px 10px!important;white-space:nowrap}
+.tick.done{border-color:rgba(127,216,184,.7)!important;color:#BDEFDD!important;background:transparent!important}
+.tl i{background:rgba(127,216,184,.6)!important;border-radius:2px!important}.tl i.bad{background:var(--pink)!important}.tl i.none{background:rgba(255,255,255,.1)!important}
+.hb{border-top:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important;padding:22px 0!important}
+.hgrid{gap:0 40px!important}.err{color:#FFC2DA!important}
+.pwshow{color:#fff!important}
+#login .glass{max-width:400px}
+b,strong{font-weight:500}
+.wmk{color:#fff!important}
+.what{background:transparent!important;border:1px solid var(--line)!important;border-radius:6px!important;color:#fff!important;box-shadow:none!important}
+.htile{border-top:0!important;padding:14px 0!important}.hgrid{border-bottom:1px solid var(--line)}
+.fbi-h .txt{white-space:normal!important}
+</style>
 </head>
 <body>
 
 <!-- sign in -->
 <section id="login">
   <div class="glass">
-    <div class="mark"><span class="wmk" role="img" aria-label="hayso" style="font-size:30px"><span aria-hidden="true">hays</span><svg viewBox="0 0 100 100" aria-hidden="true" style="width:.531em;height:.531em;margin-left:.075em;position:relative;top:.015em;overflow:visible"><defs><linearGradient id="awm1" x1="0" y1="0" x2="1" y2="1"><stop offset=".12" stop-color="#5FB4F0"/><stop offset=".5" stop-color="#9C8CF2"/><stop offset=".88" stop-color="#F29BC0"/></linearGradient></defs><path d="M 47.19 12.61 A 37.5 37.5 0 1 1 12.61 47.16" fill="none" stroke="url(#awm1)" stroke-width="25" stroke-linecap="round"/></svg></span> <span class="small" style="font-weight:600;margin-left:4px">Admin</span></div>
+    <div class="mark"><span class="wmk" role="img" aria-label="hayso" style="font-size:30px"><span aria-hidden="true">hays</span><svg viewBox="0 0 100 100" aria-hidden="true" style="width:.531em;height:.531em;margin-left:.075em;position:relative;top:.015em;overflow:visible"><defs><linearGradient id="awm1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6F8DFF"/><stop offset=".4" stop-color="#9B6BF0"/><stop offset=".75" stop-color="#F0679E"/><stop offset="1" stop-color="#F2A25A"/></linearGradient></defs><path d="M 47.19 12.61 A 37.5 37.5 0 1 1 12.61 47.16" fill="none" stroke="url(#awm1)" stroke-width="25" stroke-linecap="round"/></svg></span> <span class="small" style="font-weight:600;margin-left:4px">Admin</span></div>
     <h1 id="loginTitle" style="font-size:26px;margin:22px 0 4px">Sign in</h1>
     <p class="small" id="loginSub" style="margin:0 0 18px">App management for the Hayso team.</p>
     <form id="signin">
@@ -186,16 +263,20 @@ tr:last-child td{border-bottom:0}
 <!-- dashboard -->
 <section id="app">
   <aside class="side glass">
-    <div class="mark"><span class="wmk" role="img" aria-label="hayso" style="font-size:28px"><span aria-hidden="true">hays</span><svg viewBox="0 0 100 100" aria-hidden="true" style="width:.531em;height:.531em;margin-left:.075em;position:relative;top:.015em;overflow:visible"><defs><linearGradient id="awm2" x1="0" y1="0" x2="1" y2="1"><stop offset=".12" stop-color="#5FB4F0"/><stop offset=".5" stop-color="#9C8CF2"/><stop offset=".88" stop-color="#F29BC0"/></linearGradient></defs><path d="M 47.19 12.61 A 37.5 37.5 0 1 1 12.61 47.16" fill="none" stroke="url(#awm2)" stroke-width="25" stroke-linecap="round"/></svg></span></div>
+    <div class="mark"><span class="wmk" role="img" aria-label="hayso" style="font-size:28px"><span aria-hidden="true">hays</span><svg viewBox="0 0 100 100" aria-hidden="true" style="width:.531em;height:.531em;margin-left:.075em;position:relative;top:.015em;overflow:visible"><defs><linearGradient id="awm2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6F8DFF"/><stop offset=".4" stop-color="#9B6BF0"/><stop offset=".75" stop-color="#F0679E"/><stop offset="1" stop-color="#F2A25A"/></linearGradient></defs><path d="M 47.19 12.61 A 37.5 37.5 0 1 1 12.61 47.16" fill="none" stroke="url(#awm2)" stroke-width="25" stroke-linecap="round"/></svg></span></div>
+    <div class="navg">Today</div>
     <button class="nav on" data-v="overview">Overview</button>
     <button class="nav" data-v="health">App health <span class="n" id="hN" style="display:none;background:var(--warn)">!</span></button>
+    <div class="navg">People</div>
     <button class="nav" data-v="users">Users</button>
     <button class="nav" data-v="subs">Subscribers</button>
+    <div class="navg">What they say</div>
     <button class="nav" data-v="feedback">Feedback <span class="n" id="fbN" style="display:none"></span></button>
-    <button class="nav" data-v="errors">App errors <span class="n" id="erN" style="display:none"></span></button>
-    <button class="nav" data-v="usage">Usage</button>
     <button class="nav" data-v="chats">hayso chats</button>
-    <button class="nav" data-v="library">Library <span class="n" id="libN" style="display:none"></span></button>
+    <button class="nav" data-v="errors">App errors <span class="n" id="erN" style="display:none"></span></button>
+    <div class="navg">The app</div>
+    <button class="nav" data-v="usage">Usage</button>
+    <button class="nav" data-v="library">Research library <span class="n" id="libN" style="display:none"></span></button>
     <button class="nav" data-v="dobi">Dobi</button>
     <div class="foot"><div class="small" id="who"></div><a href="#" id="changepw" class="small">Change password</a> · <a href="#" id="signout" class="small">Sign out</a></div>
   </aside>
@@ -285,7 +366,7 @@ const tog = (k) => { openSet.has(k) ? openSet.delete(k) : openSet.add(k); render
 const moreBtn = (k, total) => { const n = showN[k] || 5; return total > n ? `<button class="btn ghost more" onclick="showN['${k}']=${n + 10};render()">Show ${Math.min(10, total - n)} more</button>` : ''; };
 const chev = '<span class="chev"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 function fold(k, dot, title, sub, count, extra, body) {
-  const on = openSet.has(k);
+  const on = !openSet.has(k); // 27 Dec: sections start open, tap to close
   return `<div class="glass fold${on ? ' open' : ''}"><button class="fold-h" onclick="tog('${k}')">${dot ? `<span class="tdot" style="background:${dot}"></span>` : ''}
     <div><div class="t">${title}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${extra || ''}<span class="cnt">${count}</span>${chev}</button>
     ${on ? `<div class="fold-b">${body}</div>` : ''}</div>`;
@@ -406,7 +487,7 @@ function render() {
       <div class="tabs" style="margin-top:18px">${[['new', 'New'], ['in_progress', 'In progress'], ['fixed', 'Fixed'], ['all', 'All']].map(([k, l]) =>
         `<button class="${fbFilter === k ? 'on' : ''}" onclick="fbFilter='${k}';render()">${l} ${k === 'all' ? all.length : count(k)}</button>`).join('')}
         ${todo ? `<button class="on" style="background:linear-gradient(135deg,var(--blue),var(--lilac) 55%,var(--pink));border:0" onclick="analyseAll()">✦ Analyse ${todo} with AI</button>` : ''}
-        ${fbFilter !== 'fixed' && list.some((x) => x.status !== 'fixed') ? `<button onclick="fixAll()">✓ Mark these ${list.filter((x) => x.status !== 'fixed').length} as fixed</button>` : ''}
+        ${fbFilter !== 'fixed' && list.some((x) => x.status !== 'fixed') ? `<button onclick="fixAll()">Mark these ${list.filter((x) => x.status !== 'fixed').length} as fixed</button>` : ''}
         <label class="small row" style="margin-left:auto"><input type="checkbox" ${betaOnly ? 'checked' : ''} onchange="betaOnly=this.checked;render()"> Beta patients only</label>
         <label class="small row"><input type="checkbox" ${hideNoise ? 'checked' : ''} onchange="hideNoise=this.checked;render()"> Hide test taps</label></div>
       ${groups.map(([k, title, dot]) => { const items = list.filter((x) => topicOf(x) === k); if (!items.length) return '';
@@ -446,7 +527,7 @@ function render() {
     const person = (id) => names[id] || 'user ' + short(id);
     const groups = [['blocked', 'Questions hayso turned away', 'var(--warn)', 'Medicine, symptoms or urgent. Worth a look'], ...TOPICS.map((t) => [t[0], t[1], t[2], '']), ['other', 'Everything else', 'linear-gradient(135deg,#E6E3DD,#C9C4BC)', '']];
     const keyOf = (c) => c.route && c.route !== 'allowed' ? 'blocked' : topicOf({ text: c.message });
-    const item = (c, i) => { const k = 'c-' + (c.id ?? c.created_at + i), on = openSet.has(k);
+    const item = (c, i) => { const k = 'c-' + (c.id ?? c.created_at + i), on = !openSet.has(k);
       return `<div class="fbi${on ? ' open' : ''}"><div class="fbi-h" onclick="tog('${k}')">
         ${c.route && c.route !== 'allowed' ? `<span class="chip">${esc(c.route)}</span>` : ''}<span class="txt">${esc(c.message)}</span>
         <span class="small" style="white-space:nowrap">${esc(person(c.user_id))} · ${when(c.created_at)}</span>${chev}</div>
@@ -608,7 +689,7 @@ async function journeyPop(id) {
   openPop(`<div class="row" style="align-items:center;gap:12px"><span class="av" style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--blue),var(--lilac),var(--pink))">${esc((pName(p)[0] || '?').toUpperCase())}</span>
       <div><h2 style="margin:0">${esc(pName(p))}</h2><div class="small">${esc(pSub(p))}</div></div></div>
     <div class="row" style="flex-wrap:wrap;margin-top:14px;gap:8px"><span class="what">${fmt((p.days || []).length)} days in the last ${insDays}</span><span class="what">${fmt(p.screens)} pages</span><span class="what">${fmt(p.actions)} taps</span><span class="what">${p.onboarded ? 'Finished setup' : 'Setup not finished'}</span>${fbs.length ? `<span class="what">${fbs.length} feedback</span>` : ''}</div>
-    <div class="small" style="margin-top:14px">Their path, newest day first. Grey pills are pages, purple are taps. Hover for the time.</div>
+    <div class="small" style="margin-top:14px">Their path, newest day first. Plain boxes are pages, purple-edged are taps. Hover for the time.</div>
     ${days.map((d) => `<div class="jday"><h3>${new Date(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} <span class="small">· ${byDay[d].filter((e) => e.kind === 'screen').length} pages</span></h3>
       <div class="jpath">${byDay[d].map(chip).join('<span class="ar">›</span>')}</div></div>`).join('') || '<div class="empty">No app activity in this period. They may have Help improve Hayso turned off.</div>'}
     ${fbs.length ? `<div class="jday"><h3>Their feedback</h3>${fbs.map((f) => `<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="chip ${f.status}">${f.status === 'fixed' ? 'Fixed' : f.status === 'in_progress' ? 'In progress' : 'New'}</span> ${esc(f.text)} <span class="small">· ${when(f.created_at)}</span></div>`).join('')}</div>` : ''}`);
@@ -712,7 +793,7 @@ function insRender(m) {
 
     ${sec('Latest feedback', `${fmt(realFb.filter((f) => f.status === 'new').length)} new`)}
     <div class="panel glass" style="margin-top:0">
-      ${realFb.slice(0, 5).map((f) => `<div class="prow" style="cursor:default"><button class="tick${f.status === 'fixed' ? ' done' : ''}" title="${f.status === 'fixed' ? 'Fixed. Click to reopen' : 'Mark as fixed'}" onclick="quickFix('${f.id}')">✓</button>
+      ${realFb.slice(0, 5).map((f) => `<div class="prow" style="cursor:default"><button class="tick${f.status === 'fixed' ? ' done' : ''}" title="${f.status === 'fixed' ? 'Fixed. Click to reopen' : 'Mark as fixed'}" onclick="quickFix('${f.id}')">${f.status === 'fixed' ? 'Fixed' : 'Mark fixed'}</button>
         <div style="min-width:0;flex:1"><div style="font-size:14px">${esc(f.text)}</div><div class="small">${esc(who(f))} · ${when(f.created_at)}</div></div></div>`).join('') || '<div class="empty">No feedback yet</div>'}
       <button class="btn ghost" style="margin-top:12px;padding:8px 16px" onclick="go('feedback')">See all</button></div>`;
 }
@@ -794,9 +875,9 @@ function hRender(m) {
 
 // one feedback item: a single line, tap to open the detail and AI help
 function fbItem(x) {
-  const on = openSet.has('i-' + x.id);
+  const on = !openSet.has('i-' + x.id);
   return `<div class="fbi${on ? ' open' : ''}"><div class="fbi-h" onclick="tog('i-${x.id}')">
-      <button class="tick${x.status === 'fixed' ? ' done' : ''}" title="${x.status === 'fixed' ? 'Fixed. Click to reopen' : 'Mark as fixed'}" aria-label="${x.status === 'fixed' ? 'Reopen' : 'Mark as fixed'}" onclick="event.stopPropagation();quickFix('${x.id}')">✓</button>
+      <button class="tick${x.status === 'fixed' ? ' done' : ''}" title="${x.status === 'fixed' ? 'Fixed. Click to reopen' : 'Mark as fixed'}" aria-label="${x.status === 'fixed' ? 'Reopen' : 'Mark as fixed'}" onclick="event.stopPropagation();quickFix('${x.id}')">${x.status === 'fixed' ? 'Fixed' : 'Mark fixed'}</button>
       <span class="chip ${x.type}">${x.type === 'bug' ? 'Bug' : 'Idea'}</span><span class="txt">${esc(x.text)}</span>
       <span style="text-align:right;white-space:nowrap"><span class="small" style="color:var(--ink);font-weight:600" onclick="event.stopPropagation();${x.user_id ? `journeyPop('${x.user_id}')` : ''}">${esc(who(x))}</span><div class="who2">${esc(whoSub(x))} · ${when(x.created_at)}</div></span>${x.ai ? '<span class="chip" title="Analysed">✦</span>' : ''}${chev}</div>
     ${on ? `<div class="fbi-b">
@@ -937,7 +1018,7 @@ function libRender(m) {
         <button class="btn" style="padding:9px 18px" onclick="libSite($('#newDom').value,$('#newName').value,$('#newKind').value,true)">Add site</button></div>
       <div class="small" style="margin-top:8px">Only add trusted sites. The scraper also obeys each site’s robots.txt.</div>`;
   const live = lib.jobs.filter((j) => lib.running[j.id] || j.status === 'running').length;
-  m.innerHTML = head('Library', 'Web pages turned into notes in our own words. Nothing is used until you approve it.') +
+  m.innerHTML = head('Research library', 'Web pages turned into notes in our own words. Nothing is used until you approve it.') +
     (lib.msg ? `<div class="err" style="margin-bottom:12px">${esc(lib.msg)}</div>` : '') +
     `<div class="kpis">${kpi('To check', fmt(o.to_check), 'waiting for you')}${kpi('Approved', fmt(o.approved), 'across all sections')}
       ${kpi('Needs clinician', fmt(o.needs_clinician), 'approved health notes')}${kpi('Spent', '$' + Number(o.spend_usd || 0).toFixed(2), 'on DeepSeek, all time')}</div>` +
