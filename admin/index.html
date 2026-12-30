@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,200..800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/vendor/supabase-2.45.4.js"></script>
 <style>
 /* Hayso app management dashboard (15 Nov 2026). Owner-only. Same look as the website and clinic dashboard. */
 :root{--paper:#F3F2EF;--ink:#18211F;--petrol:#1F3A38;--muted:#5E6866;--faint:#9AA3A0;--line:rgba(24,33,31,.09);
@@ -270,6 +270,16 @@ tr.click:hover td{background:rgba(255,255,255,.05)}
       <button class="btn" style="width:100%;margin-top:16px" type="submit">Sign in</button>
       <p style="text-align:center;margin:14px 0 0"><a href="#" id="forgot" class="small">Forgot password?</a></p>
     </form>
+    <form id="codef" style="display:none">
+      <div id="qrBox" style="display:none;margin-bottom:16px">
+        <img id="qr" alt="QR code for your authenticator app" width="180" height="180" style="display:block;margin:0 auto 12px;background:#fff;border-radius:12px;padding:10px">
+        <p class="small" style="margin:0">Can’t scan it? Type this key into the app: <span id="qrKey" style="word-break:break-all;user-select:all"></span></p>
+      </div>
+      <input class="field" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6-digit code" aria-label="6-digit code" required>
+      <div id="codeErr" class="err" style="display:none;margin-top:12px"></div>
+      <button class="btn" style="width:100%;margin-top:16px" type="submit">Continue</button>
+      <p style="text-align:center;margin:14px 0 0"><a href="#" id="codeOut" class="small">Sign out</a></p>
+    </form>
     <form id="setpw" style="display:none">
       <div class="pwwrap"><input class="field" id="pw1" type="password" placeholder="New password (8+ characters)" autocomplete="new-password" minlength="8" required style="padding-right:74px"><button type="button" class="pwshow" data-for="pw1" aria-pressed="false">Show</button></div>
       <div id="setErr" class="err" style="display:none;margin-top:12px"></div>
@@ -308,6 +318,8 @@ tr.click:hover td{background:rgba(255,255,255,.05)}
 const SB = supabase.createClient('https://hjscmvavrlxzxqirrdfb.supabase.co', 'sb_publishable_cbrqyUE_ZhBqKfF0HQCj3Q_wj2rrvfU');
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// for values that go inside an onclick: safe as code AND as HTML (30 Dec)
+const js = (s) => esc(JSON.stringify(String(s ?? '')));
 const fmt = (n) => Number(n ?? 0).toLocaleString('en-GB');
 const when = (iso) => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
 const ago = (iso) => { if (!iso) return 'Never'; const m = (Date.now() - new Date(iso)) / 60000; return m < 60 ? `${Math.max(1, Math.round(m))} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
@@ -333,6 +345,7 @@ $('#forgot').onclick = async (e) => {
 };
 $('#setpw').onsubmit = async (e) => {
   e.preventDefault();
+  if (!(await secondStep(false))) return;
   const { error } = await SB.auth.updateUser({ password: $('#pw1').value });
   if (error) return showErr($('#setErr'), error.message);
   recovering = false;
@@ -357,9 +370,43 @@ SB.auth.onAuthStateChange((ev) => {
 if (recovering) askNewPassword('Set your password', 'Pick a new password. You’ll use it to sign in from now on.');
 $('#changepw').onclick = (e) => { e.preventDefault(); askNewPassword('Change your password', 'Pick a new password. You’ll use it to sign in from now on.'); };
 
+// ---------- second sign-in step (30 Dec): a 6-digit code from an authenticator app, so a stolen password is not enough ----------
+function askCode(title, sub, factorId, back) {
+  return new Promise((done) => {
+    $('#app').style.display = 'none'; $('#login').style.display = '';
+    $('#signin').style.display = 'none'; $('#setpw').style.display = 'none'; $('#codef').style.display = 'block';
+    $('#loginTitle').textContent = title; $('#loginSub').textContent = sub; showErr($('#codeErr'), ''); $('#code').value = ''; $('#code').focus();
+    $('#codef').onsubmit = async (e) => {
+      e.preventDefault(); showErr($('#codeErr'), '');
+      const { error } = await SB.auth.mfa.challengeAndVerify({ factorId, code: $('#code').value.replace(/\s/g, '') });
+      if (error) { $('#code').value = ''; $('#code').focus(); return showErr($('#codeErr'), 'That code didn’t work. Try the newest one.'); }
+      $('#codef').style.display = 'none'; $('#qrBox').style.display = 'none'; if (back) $(back).style.display = 'block';
+      done(true);
+    };
+  });
+}
+$('#codeOut').onclick = async (e) => { e.preventDefault(); await SB.auth.signOut(); location.href = location.pathname; };
+// true = carry on. setUp: also ask people who have no authenticator yet to add one.
+async function secondStep(setUp) {
+  const { data: lvl, error } = await SB.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) return false;
+  if (lvl.currentLevel === 'aal2') return true;
+  const { data: f } = await SB.auth.mfa.listFactors();
+  const have = f?.totp?.[0];
+  if (have) return askCode('Enter your code', 'Open your authenticator app and type the Hayso code.', have.id, setUp ? null : '#setpw');
+  if (!setUp) return true;
+  for (const old of (f?.all || []).filter((x) => x.status !== 'verified')) await SB.auth.mfa.unenroll({ factorId: old.id }); // a set-up they never finished
+  const { data: n, error: no } = await SB.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Hayso admin', issuer: 'Hayso admin' });
+  if (no) return true; // not switched on in Supabase yet. If it is required, the server still says no.
+  $('#qr').src = n.totp.qr_code; $('#qrKey').textContent = n.totp.secret; $('#qrBox').style.display = 'block';
+  return askCode('Protect your account', 'Scan this with your authenticator app, then type the 6-digit code it shows.', n.id, null);
+}
+
 async function start() {
   const { data: s } = await SB.auth.getSession();
   if (!s.session || recovering) return;
+  const { data: st, error: stErr } = await SB.rpc('admin_sign_in_state'); // missing until the 30 Dec database update is live
+  if (!stErr && st?.admin && !(await secondStep(true))) return showErr($('#loginErr'), 'Couldn’t check your sign-in. Refresh and try again.');
   const { data: ok } = await SB.rpc('is_app_admin');
   if (!ok) { await SB.auth.signOut(); return showErr($('#loginErr'), 'This account doesn’t have admin access.'); }
   $('#login').style.display = 'none'; $('#app').style.display = 'block';
@@ -803,7 +850,8 @@ const tipEl = () => document.getElementById('tip');
 document.addEventListener('mousemove', (e) => {
   const t = e.target.closest && e.target.closest('[data-tip]'), el = tipEl(); if (!el) return;
   if (!t) { el.style.display = 'none'; return; }
-  el.innerHTML = t.dataset.tip; el.style.display = 'block';
+  // 30 Dec: hover tips are plain text only. They can hold words sent from the app, so they must never be read as code.
+  el.replaceChildren(...t.dataset.tip.split('\n').flatMap((line, i) => (i ? [document.createElement('br'), line] : [line]))); el.style.display = 'block';
   const w = el.offsetWidth, h = el.offsetHeight;
   el.style.left = Math.min(innerWidth - w - 12, e.clientX + 14) + 'px'; el.style.top = Math.max(8, e.clientY - h - 12) + 'px';
 });
@@ -832,8 +880,8 @@ function kpiPop(k) {
   if (k === 'new') return peoplePop(`New in the last ${n} days`, 'Newest first', P.filter((p) => new Date(p.joined) > since).sort((a, b) => b.joined.localeCompare(a.joined)), (p) => 'joined ' + when(p.joined));
   if (k === 'today') { const t = todayKey(); return peoplePop('On the app today', 'UK time', P.filter((p) => (p.days || []).map(dayKey).includes(t)), (p) => 'last seen ' + ago(p.last_seen)); }
   if (k === 'period') return peoplePop(`On the app in the last ${n} days`, 'Most days used first', P.filter((p) => (p.days || []).length).sort((a, b) => b.days.length - a.days.length), (p) => `${p.days.length} day${p.days.length === 1 ? '' : 's'} · ${fmt(p.screens)} pages · ${fmt(p.actions)} taps`);
-  if (k === 'pages') return listPop('Pages people visited', `Last ${n} days. Tap a page to see who went there.`, (data.ins.screens_top || []).map((x) => [pageName(x.name), x.views, `${fmt(x.users)} people`, `eventPop('screen','${esc(x.name)}')`]));
-  if (k === 'taps') return listPop('Logs and taps', `Last ${n} days. Tap one to see who did it.`, (data.ins.actions || []).map((x) => [x.name.replace(/_/g, ' '), x.times, `${fmt(x.users)} people`, `eventPop('action','${esc(x.name)}')`]));
+  if (k === 'pages') return listPop('Pages people visited', `Last ${n} days. Tap a page to see who went there.`, (data.ins.screens_top || []).map((x) => [pageName(x.name), x.views, `${fmt(x.users)} people`, `eventPop('screen',${js(x.name)})`]));
+  if (k === 'taps') return listPop('Logs and taps', `Last ${n} days. Tap one to see who did it.`, (data.ins.actions || []).map((x) => [x.name.replace(/_/g, ' '), x.times, `${fmt(x.users)} people`, `eventPop('action',${js(x.name)})`]));
   if (k === 'churn') { const c = data.ins.churn || {}; return openPop(`<h2>Churn</h2><p>Of the <b>${fmt(c.of)}</b> people who used the app in the week before last, <b>${fmt(c.lost)}</b> haven't opened it in the last 7 days.</p><p class="small">Early days: with a handful of testers, one person makes a big difference to this number.</p>`); }
   if (k === 'back') { const b = data.ins.back_next_day || {}; return openPop(`<h2>Came back the next day</h2><p><b>${fmt(b.back)}</b> of <b>${fmt(b.of)}</b> new people opened the app again the day after they first used it.</p>`); }
 }
@@ -859,7 +907,7 @@ function signupPop(day) {
 }
 function areaPop(area) {
   listPop(area, `The pages in this part of the app, last ${insDays} days. Tap one to see who went there.`,
-    (data.ins.screens_top || []).filter((x) => x.area === area).map((x) => [pageName(x.name), x.views, `${fmt(x.users)} people`, `eventPop('screen','${esc(x.name)}')`]));
+    (data.ins.screens_top || []).filter((x) => x.area === area).map((x) => [pageName(x.name), x.views, `${fmt(x.users)} people`, `eventPop('screen',${js(x.name)})`]));
 }
 async function journeyPop(id) {
   const p = personById(id);
@@ -893,7 +941,8 @@ function insRender(m) {
   const sec = (t, sub) => `<div class="sec"><h2>${t}</h2>${sub ? `<span class="small">${sub}</span>` : ''}</div>`;
   const ck = (label, v, sub, k, tip) => `<div class="kpi glass click" onclick="kpiPop('${k}')" data-tip="${esc(tip)}"><div class="small">${label}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
   const hclick = (rows, color, on) => { const max = Math.max(1, ...rows.map((r) => r[1]));
-    return rows.map((r, i) => `<div class="hb2 click" onclick="${on(i)}" data-tip="${esc(r[0])}: ${fmt(r[1])}${esc(r[2] || '')}<br>Click to see more"><div class="hb2-l">${esc(r[0])}</div><div class="hb2-t"><i style="width:${Math.max(2, (r[1] / max) * 100)}%;background:${color || 'linear-gradient(90deg,var(--blue),var(--lilac))'}"></i></div><div class="hb2-v">${fmt(r[1])}${r[2] ? `<span>${esc(r[2])}</span>` : ''}</div></div>`).join('') || '<div class="small">Nothing yet</div>'; };
+    return rows.map((r, i) => `<div class="hb2 click" onclick="${on(i)}" data-tip="${esc(r[0])}: ${fmt(r[1])}${esc(r[2] || '')}
+Click to see more"><div class="hb2-l">${esc(r[0])}</div><div class="hb2-t"><i style="width:${Math.max(2, (r[1] / max) * 100)}%;background:${color || 'linear-gradient(90deg,var(--blue),var(--lilac))'}"></i></div><div class="hb2-v">${fmt(r[1])}${r[2] ? `<span>${esc(r[2])}</span>` : ''}</div></div>`).join('') || '<div class="small">Nothing yet</div>'; };
   // total users line, with a hover tip and a click on each day
   const W = 600, H = 170, n = g.length, vals = g.map((d) => d.total), maxV = Math.max(1, ...vals), minV = Math.min(...vals), lo = minV === maxV ? 0 : Math.max(0, minV - (maxV - minV) * 0.15);
   const gx = (i) => (n < 2 ? W / 2 : 14 + (i / (n - 1)) * (W - 28)), gy = (v) => 12 + (1 - (v - lo) / Math.max(1, maxV - lo)) * (H - 40);
@@ -902,7 +951,9 @@ function insRender(m) {
     <defs><linearGradient id="grs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5FB4F0"/><stop offset=".5" stop-color="#9C8CF2"/><stop offset="1" stop-color="#F29BC0"/></linearGradient>
     <linearGradient id="grf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9C8CF2" stop-opacity=".28"/><stop offset="1" stop-color="#9C8CF2" stop-opacity="0"/></linearGradient></defs>
     ${n > 1 ? `<path d="M${pts.join(' L')} L${gx(n - 1)},${H - 24} L${gx(0)},${H - 24} Z" fill="url(#grf)"/><path d="M${pts.join(' L')}" fill="none" stroke="url(#grs)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-    ${g.map((d, i) => `<g class="click" onclick="signupPop('${dayKey(d.day)}')" data-tip="<b>${new Date(d.day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</b><br>${fmt(d.total)} users in total<br>${fmt(d.signups)} signed up that day${d.signups ? '<br>Click to see who' : ''}">
+    ${g.map((d, i) => `<g class="click" onclick="signupPop('${dayKey(d.day)}')" data-tip="${new Date(d.day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
+${fmt(d.total)} users in total
+${fmt(d.signups)} signed up that day${d.signups ? '\nClick to see who' : ''}">
       <rect x="${(gx(i) - (W / Math.max(1, n)) / 2).toFixed(1)}" y="0" width="${(W / Math.max(1, n)).toFixed(1)}" height="${H - 20}" fill="transparent"/>
       <circle cx="${gx(i).toFixed(1)}" cy="${gy(d.total).toFixed(1)}" r="${d.signups ? 5 : 2.5}" fill="#fff" stroke="#9C8CF2" stroke-width="2"/></g>`).join('')}
     ${g.map((d, i) => (n <= 16 || i % Math.ceil(n / 12) === 0 ? `<text x="${gx(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#9AA3A0">${dd(d.day)}</text>` : '')).join('')}</svg>`;
@@ -930,7 +981,10 @@ function insRender(m) {
     <div class="grid2e">
       <div class="panel glass"><h2>Total users</h2>${growth}<div class="legend"><span>${fmt(newN)} new sign-ups in this period. Bigger dots are days with sign-ups.</span></div></div>
       <div class="panel glass"><h2>People using the app each day</h2>
-        <div class="chart">${dly.map((d) => `<div class="bar click" onclick="dayPop('${dayKey(d.day)}')" data-tip="<b>${new Date(d.day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</b><br>${fmt(d.users)} ${d.users === 1 ? 'person' : 'people'} (${fmt(d.ios)} iPhone, ${fmt(d.android)} Android)<br>${fmt(d.screens)} pages viewed<br>Click to see who">
+        <div class="chart">${dly.map((d) => `<div class="bar click" onclick="dayPop('${dayKey(d.day)}')" data-tip="${new Date(d.day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
+${fmt(d.users)} ${d.users === 1 ? 'person' : 'people'} (${fmt(d.ios)} iPhone, ${fmt(d.android)} Android)
+${fmt(d.screens)} pages viewed
+Click to see who">
           <div class="stack" style="height:${(d.users / maxU) * 130}px"><i style="flex:${d.android || 0};background:var(--pink)"></i><i style="flex:${d.ios || 0};background:var(--lilac)"></i><i style="flex:${Math.max(0, d.users - d.ios - d.android)};background:var(--blue)"></i></div>
           <span>${dd(d.day)}</span></div>`).join('')}</div>
         <div class="legend"><span><i style="background:var(--lilac)"></i>iPhone</span><span><i style="background:var(--pink)"></i>Android</span><span><i style="background:var(--blue)"></i>Other</span></div></div>
@@ -939,15 +993,16 @@ function insRender(m) {
     ${sec('Usage paths', 'Where people go, in order. Click any row for who')}
     <div class="grid2e">
       <div class="panel glass"><h2>Where they go next</h2><div class="small" style="margin:-6px 0 8px">From one page to the next, same visit</div>
-        ${(paths.steps || []).slice(0, showN.paths || 8).map((r) => `<div class="path click" onclick="eventPop('screen','${esc(r.b)}')" data-tip="${fmt(r.times)} times, by ${fmt(r.users)} people<br>Click for who went to ${esc(pageName(r.b))}">
+        ${(paths.steps || []).slice(0, showN.paths || 8).map((r) => `<div class="path click" onclick="eventPop('screen',${js(r.b)})" data-tip="${fmt(r.times)} times, by ${fmt(r.users)} people
+Click for who went to ${esc(pageName(r.b))}">
           <span>${esc(pageName(r.a))}</span><span class="ar">→</span><span>${esc(pageName(r.b))}</span><span class="n">${fmt(r.times)} <span>· ${fmt(r.users)} ppl</span></span></div>`).join('') || '<div class="small">Nothing yet</div>'}
         ${moreBtn('paths', (paths.steps || []).length)}</div>
       <div class="panel glass"><h2>Where they spend time</h2>${hclick((x.areas || []).map((a) => [a.area, a.views, ` · ${fmt(a.users)} people`]), '', (i) => `areaPop('${esc((x.areas || [])[i].area)}')`)}
-        <h2 style="margin-top:18px">First page of the day</h2>${hclick((paths.starts || []).slice(0, 5).map((r) => [pageName(r.name), r.times, ' visits started here']), 'linear-gradient(90deg,var(--blue),var(--pink))', (i) => `eventPop('screen','${esc(paths.starts[i].name)}')`)}</div>
+        <h2 style="margin-top:18px">First page of the day</h2>${hclick((paths.starts || []).slice(0, 5).map((r) => [pageName(r.name), r.times, ' visits started here']), 'linear-gradient(90deg,var(--blue),var(--pink))', (i) => `eventPop('screen',${js(paths.starts[i].name)})`)}</div>
     </div>
     <div class="grid2e">
-      <div class="panel glass"><h2>Most visited pages</h2>${hclick((x.screens_top || []).slice(0, showN.pg || 6).map((p) => [pageName(p.name), p.views, ` · ${fmt(p.users)} people`]), '', (i) => `eventPop('screen','${esc(x.screens_top[i].name)}')`)}${moreBtn('pg', (x.screens_top || []).length)}</div>
-      <div class="panel glass"><h2>What they do</h2>${hclick((x.actions || []).slice(0, showN.act || 6).map((a) => [a.name.replace(/_/g, ' '), a.times, ` · ${fmt(a.users)} people`]), 'linear-gradient(90deg,var(--lilac),var(--pink))', (i) => `eventPop('action','${esc(x.actions[i].name)}')`)}${moreBtn('act', (x.actions || []).length)}</div>
+      <div class="panel glass"><h2>Most visited pages</h2>${hclick((x.screens_top || []).slice(0, showN.pg || 6).map((p) => [pageName(p.name), p.views, ` · ${fmt(p.users)} people`]), '', (i) => `eventPop('screen',${js(x.screens_top[i].name)})`)}${moreBtn('pg', (x.screens_top || []).length)}</div>
+      <div class="panel glass"><h2>What they do</h2>${hclick((x.actions || []).slice(0, showN.act || 6).map((a) => [a.name.replace(/_/g, ' '), a.times, ` · ${fmt(a.users)} people`]), 'linear-gradient(90deg,var(--lilac),var(--pink))', (i) => `eventPop('action',${js(x.actions[i].name)})`)}${moreBtn('act', (x.actions || []).length)}</div>
     </div>
 
     ${sec('People', 'Most active first. Click anyone to see their whole path')}
@@ -967,9 +1022,10 @@ function insRender(m) {
       ${ck('Churn', churn.of ? pct(churn.lost, churn.of) + '%' : '–', churn.of ? `${fmt(churn.lost)} of ${fmt(churn.of)} stopped opening it` : 'Needs 2 weeks of use', 'churn', 'People who used it the week before last but not this week.')}
     </div>
     <div class="grid2e">
-      <div class="panel glass"><h2>Last page before leaving</h2>${hclick((x.exits || []).slice(0, 6).map((e) => [pageName(e.name), e.times, ' visits ended here']), 'linear-gradient(90deg,var(--pink),var(--lilac))', (i) => `eventPop('screen','${esc(x.exits[i].name)}')`)}</div>
+      <div class="panel glass"><h2>Last page before leaving</h2>${hclick((x.exits || []).slice(0, 6).map((e) => [pageName(e.name), e.times, ' visits ended here']), 'linear-gradient(90deg,var(--pink),var(--lilac))', (i) => `eventPop('screen',${js(x.exits[i].name)})`)}</div>
       <div class="panel glass"><h2>Time of day</h2>
-        <div class="chart" style="height:150px;gap:3px">${hrs.map((h) => `<div class="bar" data-tip="${h.h}:00 to ${h.h + 1}:00<br>${fmt(h.n)} pages viewed"><div class="b" style="height:${(h.n / maxH) * 110}px;max-width:none"></div><span style="min-height:14px">${h.h % 3 === 0 ? h.h : ''}</span></div>`).join('')}</div>
+        <div class="chart" style="height:150px;gap:3px">${hrs.map((h) => `<div class="bar" data-tip="${h.h}:00 to ${h.h + 1}:00
+${fmt(h.n)} pages viewed"><div class="b" style="height:${(h.n / maxH) * 110}px;max-width:none"></div><span style="min-height:14px">${h.h % 3 === 0 ? h.h : ''}</span></div>`).join('')}</div>
         <div class="legend"><span>Pages viewed by hour, UK time</span></div></div>
     </div>
 
@@ -1198,7 +1254,7 @@ function libRender(m) {
       </div>`; }).join('') || '<div class="empty">No scrapes yet.</div>'}${moreBtn('lj', lib.jobs.length)}</div>`;
   const sites = `<div class="wide"><table><thead><tr><th>Site</th><th>Address</th><th>Kind</th><th>Allowed</th></tr></thead><tbody>
       ${lib.sources.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.domain)}</td><td>${esc(x.kind)}</td>
-        <td><input type="checkbox" ${x.allowed ? 'checked' : ''} onchange="libSite('${esc(x.domain)}','${esc(x.name)}','${x.kind}',this.checked)"></td></tr>`).join('')}</tbody></table></div>
+        <td><input type="checkbox" ${x.allowed ? 'checked' : ''} onchange="libSite(${js(x.domain)},${js(x.name)},${js(x.kind)},this.checked)"></td></tr>`).join('')}</tbody></table></div>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px">
         <input id="newDom" placeholder="Website address, eg bda.uk.com" style="${inp};flex:1;min-width:180px">
         <input id="newName" placeholder="Name" style="${inp};width:200px">

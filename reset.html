@@ -42,7 +42,7 @@ button.link{background:none;border:0;color:var(--petrol);font:300 15px 'DM Sans'
   </form>
   <a class="btn" id="open" href="hayso://" hidden>Open hayso</a>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/vendor/supabase-2.45.4.js"></script>
 <script>
 // The "reset your password" email sends people here. The link signs this page in for one job: saving a new password.
 // Nothing is kept on this device afterwards.
@@ -75,7 +75,7 @@ button.link{background:none;border:0;color:var(--petrol);font:300 15px 'DM Sans'
     var r = await db.auth.updateUser({ password: pw });
     if (r.error && !/different from the old/i.test(r.error.message || '')) {
       $('go').disabled = false; $('go').textContent = 'Save password';
-      $('err').textContent = /session|expired|jwt/i.test(r.error.message || '') ? 'That link has expired. Ask for a new one in the app.' : 'That didn’t save. Try a different password.';
+      $('err').textContent = /aal2/i.test(r.error.message || '') ? 'This is an admin account. Reset it from haysohealth.com/admin.' : /session|expired|jwt/i.test(r.error.message || '') ? 'That link has expired. Ask for a new one in the app.' : 'That didn’t save. Try a different password.';
       return;
     }
     await db.auth.signOut({ scope: 'local' }).catch(function () {});
