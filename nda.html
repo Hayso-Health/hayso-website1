@@ -51,7 +51,7 @@ input{width:100%;font:400 17px 'DM Sans',sans-serif;color:var(--ink);background:
 <script>
 'use strict';
 const A='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',W=1500,H=500;
-const WHO={S:{name:'Sam Cohen',role:'Director'},G:{name:'George Robson',role:'Partner'}};
+const WHO={S:{name:'Sam Cohen',role:'CEO and Director'},G:{name:'George Robson',role:'CTO'}};
 const $=s=>document.querySelector(s),panel=$('#panel'),enc=n=>A[Math.floor(n/62)]+A[n%62],dec=s=>A.indexOf(s[0])*62+A.indexOf(s[1]);
 const day=ms=>new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/London'});
 const sum=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%238328;return A[Math.floor(h/3844)]+enc(h%3844);};
