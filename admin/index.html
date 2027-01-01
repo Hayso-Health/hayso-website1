@@ -405,8 +405,6 @@ async function secondStep(setUp) {
 async function start() {
   const { data: s } = await SB.auth.getSession();
   if (!s.session || recovering) return;
-  const { data: st, error: stErr } = await SB.rpc('admin_sign_in_state'); // missing until the 30 Dec database update is live
-  if (!stErr && st?.admin && !(await secondStep(true))) return showErr($('#loginErr'), 'Couldn’t check your sign-in. Refresh and try again.');
   const { data: ok } = await SB.rpc('is_app_admin');
   if (!ok) { await SB.auth.signOut(); return showErr($('#loginErr'), 'This account doesn’t have admin access.'); }
   $('#login').style.display = 'none'; $('#app').style.display = 'block';
